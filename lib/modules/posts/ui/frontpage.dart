@@ -1,28 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
+import 'package:minlife_mobile/modules/posts/models/post.dart';
+import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 
 /// The community feed landing page. Its preview data will be replaced by the
 /// posts state layer once the API is connected.
 class Frontpage extends StatelessWidget {
   const Frontpage({super.key});
 
-  static const _previewPosts = <PostData>[
-    PostData(
-      author: 'johnfigma',
+  static final _previewPosts = <Post>[
+    Post(
+      id: 'a6e247d5-8793-4fee-9282-61c235a93025',
+      userId: '563b8a95-4d72-4d1e-b6d3-f578561cd049',
+      username: 'johnfigma',
+      avatarUrl: null,
       title: 'Lorem',
       content: 'ipsum dolor sit amet...',
-      tags: ['minimalism', 'man'],
+      tags: const [
+        PostTag(
+          id: '41835bd8-7cb3-42f8-afdf-12fa55f8830f',
+          title: 'minimalism',
+        ),
+        PostTag(id: '2ba062e0-1b99-4c9b-96db-7c027c730b5f', title: 'man'),
+      ],
       voteCount: 24,
+      userVoteValue: 0,
       commentCount: 6,
+      challengeImageUrl: null,
+      createdAt: DateTime.utc(2026, 12, 4),
+      updatedAt: null,
+      canUpdate: false,
+      canDelete: false,
     ),
-    PostData(
-      author: 'enzo',
+    Post(
+      id: '1fda9197-9e0d-42c4-b2ed-5d5d4c8607d7',
+      userId: '1c788fff-ec9a-4bde-b469-a0ae658b0b8b',
+      username: 'enzo',
+      avatarUrl: null,
       title: 'i love you john',
       content: 'muah muah muah',
-      tags: ['routine'],
+      tags: const [
+        PostTag(id: '4afbf054-5214-4c4d-b39f-f75789bea6c4', title: 'routine'),
+      ],
       voteCount: -14132,
+      userVoteValue: 0,
       commentCount: 2164,
+      challengeImageUrl: null,
+      createdAt: DateTime.utc(2026, 12, 3),
+      updatedAt: null,
+      canUpdate: false,
+      canDelete: false,
     ),
   ];
 
@@ -30,7 +59,7 @@ class Frontpage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BasePage(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {},
+        onPressed: () => context.pushNamed('post-create'),
         icon: const Icon(Icons.add),
         label: const Text('Create'),
       ),
@@ -38,12 +67,12 @@ class Frontpage extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             children: [
               const Quote(
                 text: 'The ability to speak does not make you intelligent.',
-                author: 'Qui-Gon Gym, to Jar Jar Weaks',
-                year: 3124
+                author: 'Qui-Gon Gym to Sith Lord, Darth Binks',
+                year: 3124,
               ),
               const SizedBox(height: 8),
               const LatestAnnouncement(
@@ -66,10 +95,10 @@ class Frontpage extends StatelessWidget {
 
 class Quote extends StatelessWidget {
   const Quote({
-    super.key, 
-    required this.text, 
+    super.key,
+    required this.text,
     required this.author,
-    required this.year
+    required this.year,
   });
 
   final String text;
@@ -170,172 +199,6 @@ class LatestAnnouncement extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class PostData {
-  const PostData({
-    required this.author,
-    required this.title,
-    required this.content,
-    required this.tags,
-    required this.voteCount,
-    required this.commentCount,
-  });
-
-  final String author;
-  final String title;
-  final String content;
-  final List<String> tags;
-  final int voteCount;
-  final int commentCount;
-}
-
-class PostCard extends StatelessWidget {
-  const PostCard({super.key, required this.post});
-
-  final PostData post;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
-      child: InkWell(
-        onTap: () {},
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: AppColors.paperDim,
-                    child: Text(
-                      post.author.substring(0, 1).toUpperCase(),
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    post.author,
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: AppColors.tertiary,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'More options',
-                    onPressed: () {},
-                    icon: const Icon(Icons.more_vert_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(post.title, style: textTheme.headlineMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final tag in post.tags)
-                    Chip(
-                      label: Text(tag),
-                      labelStyle: textTheme.labelSmall?.copyWith(
-                        color: AppColors.accent,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: AppColors.paperDim,
-                      side: BorderSide.none,
-                      padding: EdgeInsets.zero,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(post.content, style: textTheme.bodyMedium),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  _VoteControl(count: post.voteCount),
-                  const SizedBox(width: 12),
-                  _PostAction(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    label: '${post.commentCount}',
-                    onPressed: () {},
-                  ),
-                  const Spacer(),
-                  _PostAction(
-                    icon: Icons.link_rounded,
-                    label: 'Share',
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _VoteControl extends StatelessWidget {
-  const _VoteControl({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.secondary, width: 1.5),
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.keyboard_arrow_up_rounded),
-          ),
-          Text('$count'),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PostAction extends StatelessWidget {
-  const _PostAction({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 19),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.secondary,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
     );
   }
