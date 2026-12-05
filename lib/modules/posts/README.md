@@ -1,4 +1,7 @@
 # Posts
+## Notes
+- Image uploading in posts not implemented yet
+
 ## AI logs
 - Base themes as per the django app: https://www.perplexity.ai/session/945d4d6e-c69f-428f-acf8-88c2d4bfd734
 - Project structure: https://claude.ai/share/150d4d5d-bc26-4425-82ce-67c484ef87e5

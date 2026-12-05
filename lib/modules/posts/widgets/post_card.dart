@@ -4,10 +4,16 @@ import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 
 class PostCard extends StatelessWidget {
-  const PostCard({super.key, required this.post, this.onTap});
+  const PostCard({
+    super.key,
+    required this.post,
+    this.onTap,
+    this.onDelete,
+  });
 
   final Post post;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +43,47 @@ class PostCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  IconButton(
-                    tooltip: 'More options',
-                    onPressed: () {},
+                  PopupMenuButton<_PostAction>(
+                    tooltip: 'More post actions',
                     icon: const Icon(Icons.more_vert_rounded),
+                    iconSize: 24,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radius),
+                    ),
+                    position: PopupMenuPosition.under,
+                    onSelected: (action) => _handleAction(context, action),
+                    itemBuilder: (context) => [
+                      PopupMenuItem<_PostAction>(
+                        value: _PostAction.update,
+                        enabled: post.canUpdate,
+                        child: const Row(
+                          children: [
+                            Icon(Icons.edit_outlined),
+                            SizedBox(width: 12),
+                            Text('Update'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem<_PostAction>(
+                        value: _PostAction.delete,
+                        enabled: post.canDelete,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline_rounded,
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Delete',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -74,7 +117,10 @@ class PostCard extends StatelessWidget {
                   PostAction(
                     icon: Icons.chat_bubble_outline_rounded,
                     label: '${post.commentCount}',
-                    onPressed: () {},
+                    onPressed: () => context.pushNamed(
+                      'post-detail',
+                      pathParameters: {'postId': post.id},
+                    ),
                   ),
                   const Spacer(),
                   PostAction(
@@ -90,7 +136,52 @@ class PostCard extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _handleAction(BuildContext context, _PostAction action) async {
+    if (action == _PostAction.update) {
+      context.pushNamed(
+        'post-edit',
+        pathParameters: {'postId': post.id},
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this post?'),
+        content: const Text(
+          'This will permanently delete the post and all of its comments.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      if (onDelete != null) {
+        onDelete!();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Post deletion is not supported yet!')),
+        );
+      }
+    }
+  }
 }
+
+enum _PostAction { update, delete }
 
 class PostAvatar extends StatelessWidget {
   const PostAvatar({super.key, required this.name, required this.radius});

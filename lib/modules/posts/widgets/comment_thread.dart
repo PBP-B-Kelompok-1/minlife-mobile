@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
+import 'package:minlife_mobile/modules/posts/widgets/rich_text_toolbar.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 
 class PostComment {
@@ -26,7 +28,7 @@ class CommentComposer extends StatefulWidget {
 }
 
 class _CommentComposerState extends State<CommentComposer> {
-  final _controller = TextEditingController();
+  final _controller = QuillController.basic();
 
   @override
   void dispose() {
@@ -46,21 +48,38 @@ class _CommentComposerState extends State<CommentComposer> {
           Expanded(
             child: Column(
               children: [
-                TextField(
+                RichTextToolbar(
                   controller: _controller,
-                  minLines: 3,
-                  maxLines: 6,
-                  decoration: InputDecoration(
-                    hintText: widget.isReply
-                        ? 'Write a reply...'
-                        : 'Join the conversation...',
+                  isComment: true,
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 120,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(AppTheme.radius),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+                  child: QuillEditor.basic(
+                    controller: _controller,
+                    config: QuillEditorConfig(
+                      placeholder: widget.isReply
+                          ? 'Write a reply...'
+                          : 'Join the conversation...',
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
-                    onPressed: _controller.clear,
+                    onPressed: () {
+                      _controller.document = Document();
+                    },
                     icon: const Icon(Icons.arrow_upward_rounded, size: 18),
                     label: const Text('Upload'),
                   ),

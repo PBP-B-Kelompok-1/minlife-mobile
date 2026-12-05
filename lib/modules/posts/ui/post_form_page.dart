@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_text_toolbar.dart';
 
@@ -14,8 +15,9 @@ class PostFormPage extends StatefulWidget {
 class _PostFormPageState extends State<PostFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
-  final _contentController = TextEditingController();
+  final _contentController = QuillController.basic();
   final _tags = <String>{};
+  bool _contentError = false;
   // TODO: use real api ones once ready
   static const _availableTags = [
     'minimalism',
@@ -28,15 +30,27 @@ class _PostFormPageState extends State<PostFormPage> {
   @override
   void initState() {
     super.initState();
+    _contentController.addListener(_onContentChanged);
     if (widget.isEditing) {
       _titleController.text = 'Finding room to breathe';
-      _contentController.text = 'I cleared one small shelf today. It is surprising how much calmer a room can feel when there is space for the things I use every day.';
+      _contentController.document.insert(
+        0,
+        'I cleared one small shelf today. It is surprising how much calmer a room can feel when there is space for the things I use every day.',
+      );
       _tags.addAll(['minimalism', 'home']);
+    }
+  }
+
+  void _onContentChanged() {
+    if (_contentError &&
+        _contentController.document.toPlainText().trim().isNotEmpty) {
+      setState(() => _contentError = false);
     }
   }
 
   @override
   void dispose() {
+    _contentController.removeListener(_onContentChanged);
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
@@ -90,34 +104,7 @@ class _PostFormPageState extends State<PostFormPage> {
                               ? 'A title is required.'
                               : null,
                         ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            Text(
-                              'Content',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '(rich text editor goes here)',
-                              // yeah TODO: flutter_quill
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        const RichTextToolbar(),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _contentController,
-                          minLines: 8,
-                          maxLines: 14,
-                          textCapitalization: TextCapitalization.sentences,
-                          keyboardType: TextInputType.multiline,
-                          decoration: const InputDecoration(
-                            hintText: 'What would you like to share?',
-                          ),
-                        ),
+                        // Tags selection
                         const SizedBox(height: 20),
                         Text(
                           'Tags',
@@ -157,6 +144,48 @@ class _PostFormPageState extends State<PostFormPage> {
                             label: const Text('Choose image'),
                           ),
                         ],
+                        // Post body/content
+                        const SizedBox(height: 20),
+                        Text(
+                          'Content',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        RichTextToolbar(controller: _contentController),
+                        const SizedBox(height: 8),
+                        Container(
+                          height: 220,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: _contentError
+                                  ? Theme.of(context).colorScheme.error
+                                  : Theme.of(context).colorScheme.outline,
+                            ),
+                          ),
+                          child: QuillEditor.basic(
+                            controller: _contentController,
+                            config: const QuillEditorConfig(
+                              placeholder: 'What would you like to share?',
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                            ),
+                          ),
+                        ),
+                        if (_contentError) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Content is required.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                          ),
+                        ],
+                        // Action buttons
                         const SizedBox(height: 28),
                         LayoutBuilder(
                           builder: (context, constraints) =>
@@ -191,7 +220,14 @@ class _PostFormPageState extends State<PostFormPage> {
     const SizedBox(width: 12, height: 12),
     FilledButton(
       onPressed: () {
-        if (_formKey.currentState!.validate()) Navigator.maybePop(context);
+        final hasContent = _contentController.document
+            .toPlainText()
+            .trim()
+            .isNotEmpty;
+        setState(() => _contentError = !hasContent);
+        if (_formKey.currentState!.validate() && hasContent) {
+          Navigator.maybePop(context);
+        }
       },
       child: Text(widget.isEditing ? 'Save changes' : 'Upload'),
     ),

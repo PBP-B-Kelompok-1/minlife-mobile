@@ -31,8 +31,8 @@ class Frontpage extends StatelessWidget {
       challengeImageUrl: null,
       createdAt: DateTime.utc(2026, 12, 4),
       updatedAt: null,
-      canUpdate: false,
-      canDelete: false,
+      canUpdate: true,
+      canDelete: true,
     ),
     Post(
       id: '1fda9197-9e0d-42c4-b2ed-5d5d4c8607d7',

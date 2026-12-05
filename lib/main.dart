@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/app/router.dart';
 
@@ -15,6 +16,9 @@ class MinlifeApp extends StatelessWidget {
       title: 'Minlife Community',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      localizationsDelegates:
+          FlutterQuillLocalizations.localizationsDelegates,
+      supportedLocales: FlutterQuillLocalizations.supportedLocales,
       routerConfig: router,
     );
   }
