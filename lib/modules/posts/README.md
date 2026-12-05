@@ -7,3 +7,4 @@
 - Project structure: https://claude.ai/share/150d4d5d-bc26-4425-82ce-67c484ef87e5
 - BaseAppBar: https://chatgpt.com/s/cx_6b00477f01648191887e9f8c32045900
 - UI for frontpage, post details page, form: https://chatgpt.com/s/cx_6b13db13b80c8191bfbc34bda6e04037
+- API with best practices: https://chatgpt.com/s/cx_6b13ecf5926081918e4e84a1bdaca2a9

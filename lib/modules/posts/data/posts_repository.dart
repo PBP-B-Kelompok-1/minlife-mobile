@@ -1,0 +1,55 @@
+import 'package:minlife_mobile/app/api/api_client.dart';
+import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
+import 'package:minlife_mobile/modules/posts/models/post.dart';
+
+/// Converts the posts API response into app models.
+class PostsRepository {
+  PostsRepository(this._service, this._apiClient);
+
+  final PostsApiService _service;
+  final ApiClient _apiClient;
+
+  Future<List<Post>> getPosts() async {
+    final response = await _service.fetchPosts();
+    final data = response['data'];
+    if (data is! List) {
+      throw const FormatException('Expected "data" to be a list of posts.');
+    }
+
+    return data
+        .map((item) {
+          if (item is! Map<String, dynamic>) {
+            throw const FormatException(
+              'Expected each post to be a JSON object.',
+            );
+          }
+          return Post.fromJson(_withAbsoluteMediaUrls(item));
+        })
+        .toList(growable: false);
+  }
+
+/* TODO: implement once defined
+  /// Returns the updated net vote count from the server.
+  Future<int> votePost(String postId, int voteValue) async {
+    final response = await _service.votePost(postId, voteValue);
+    final voteCount = response['vote_count'];
+    if (voteCount is! int) {
+      throw const FormatException('Expected "vote_count" to be an integer.');
+    }
+    return voteCount;
+  }
+
+  Future<void> deletePost(String postId) => _service.deletePost(postId);
+*/
+
+  Map<String, dynamic> _withAbsoluteMediaUrls(Map<String, dynamic> post) {
+    final normalized = Map<String, dynamic>.from(post);
+    for (final key in ['avatar_url', 'challenge_image_url']) {
+      final value = normalized[key];
+      if (value is String && value.isNotEmpty) {
+        normalized[key] = _apiClient.resolveUrl(value).toString();
+      }
+    }
+    return normalized;
+  }
+}
