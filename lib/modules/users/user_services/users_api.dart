@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
-import 'package:minlife_mobile/app/config.dart';
-import 'package:minlife_mobile/modules/users/user_models.dart';
+import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
+import 'package:minlife_mobile/modules/users/models/user_models.dart';
 
 /// An error from the API, with the per-field errors Django sent (if any).
 class ApiException implements Exception {
@@ -25,10 +25,12 @@ class ApiException implements Exception {
 /// those are sent with the same cookie headers through `package:http`.
 class UsersApi {
   final CookieRequest request;
+  final ApiClient apiClient;
 
-  UsersApi(this.request);
+  UsersApi(this.request, this.apiClient);
 
-  String _url(String path) => '$kBaseUrl/api/v1/users/$path';
+  String _url(String path) =>
+      apiClient.resolveUrl('/api/v1/users/$path').toString();
 
   // ---------------------------------------------------------------- auth
 

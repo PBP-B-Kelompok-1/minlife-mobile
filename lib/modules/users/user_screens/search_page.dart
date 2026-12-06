@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../users_api.dart';
-import '../user_models.dart';
-import 'profile_page.dart';
-import 'ui_helpers.dart';
-import 'user_avatar.dart';
+import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
+import 'package:minlife_mobile/app/ui/base_page.dart';
+
+import '../models/user_models.dart';
+import '../user_services/users_api.dart';
+import '../user_ui/ui_helpers.dart';
+import '../user_ui/user_avatar.dart';
 
 const String _hint = 'Type at least 2 characters to search.';
 
@@ -54,7 +57,10 @@ class _SearchPageState extends State<SearchPage> {
     final id = ++_requestId;
     setState(() => _loading = true);
     try {
-      final users = await UsersApi(context.read<CookieRequest>()).search(query);
+      final users = await UsersApi(
+        context.read<CookieRequest>(),
+        context.read<ApiClient>(),
+      ).search(query);
       if (!mounted || id != _requestId) return;
       setState(() {
         _results = users;
@@ -73,7 +79,10 @@ class _SearchPageState extends State<SearchPage> {
 
   Future<void> _toggleFollow(UserSummary user) async {
     setState(() => _busyIds.add(user.id));
-    final api = UsersApi(context.read<CookieRequest>());
+    final api = UsersApi(
+      context.read<CookieRequest>(),
+      context.read<ApiClient>(),
+    );
     try {
       if (user.isFollowing) {
         await api.unfollow(user.id);
@@ -98,56 +107,97 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Find people')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _controller,
-              autofocus: true,
-              onChanged: _onChanged,
-              decoration: const InputDecoration(
-                hintText: 'Search by username or name...',
-                prefixIcon: Icon(Icons.search),
+    return BasePage(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  'Find people',
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
               ),
-            ),
-          ),
-          if (_loading) const LinearProgressIndicator(),
-          if (_status.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(_status),
-            ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: _results.length,
-              itemBuilder: (context, index) {
-                final user = _results[index];
-                final busy = _busyIds.contains(user.id);
-                return ListTile(
-                  leading: UserAvatar(url: user.avatarUrl, username: user.username),
-                  title: Text(user.username),
-                  subtitle: user.fullName.isEmpty ? null : Text(user.fullName),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => ProfilePage(userId: user.id)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: TextField(
+                      controller: _controller,
+                      autofocus: true,
+                      onChanged: _onChanged,
+                      decoration: const InputDecoration(
+                        hintText: 'Search by username or name...',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                    ),
                   ),
-                  trailing: user.isFollowing
-                      ? OutlinedButton(
-                          onPressed: busy ? null : () => _toggleFollow(user),
-                          child: const Text('Unfollow'),
-                        )
-                      : FilledButton(
-                          onPressed: busy ? null : () => _toggleFollow(user),
-                          child: const Text('Follow'),
+                ),
+              ),
+              if (_loading) const LinearProgressIndicator(),
+              if (_results.isEmpty && _status.isNotEmpty)
+                Expanded(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        _status,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _results.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final user = _results[index];
+                      final busy = _busyIds.contains(user.id);
+                      return Card(
+                        child: ListTile(
+                          leading: UserAvatar(
+                            url: user.avatarUrl,
+                            username: user.username,
+                          ),
+                          title: Text(user.username),
+                          subtitle: user.fullName.isEmpty
+                              ? null
+                              : Text(user.fullName),
+                          onTap: () => context.pushNamed(
+                            'user-profile',
+                            pathParameters: {'userId': user.id},
+                          ),
+                          trailing: user.isFollowing
+                              ? OutlinedButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => _toggleFollow(user),
+                                  child: const Text('Unfollow'),
+                                )
+                              : FilledButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => _toggleFollow(user),
+                                  child: const Text('Follow'),
+                                ),
                         ),
-                );
-              },
-            ),
+                      );
+                    },
+                  ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
-} 
+}

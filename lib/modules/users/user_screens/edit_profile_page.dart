@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../users_api.dart';
-import '../user_models.dart';
-import 'ui_helpers.dart';
-import 'user_avatar.dart';
+import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
+import 'package:minlife_mobile/app/ui/base_page.dart';
+
+import '../models/user_models.dart';
+import '../user_services/users_api.dart';
+import '../user_ui/ui_helpers.dart';
+import '../user_ui/user_avatar.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -26,7 +30,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   bool _saving = false;
   bool _photoBusy = false;
 
-  UsersApi get _api => UsersApi(context.read<CookieRequest>());
+  UsersApi get _api =>
+      UsersApi(context.read<CookieRequest>(), context.read<ApiClient>());
 
   @override
   void initState() {
@@ -82,7 +87,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       );
       if (!mounted) return;
       showSnack(context, 'Profile updated.');
-      Navigator.of(context).pop();
+      context.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _errors = e.errors);
@@ -97,13 +102,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
   // --------------------------------------------------------------- photo
 
   Future<void> _pickPhoto() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1024);
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+    );
     if (picked == null) return;
 
     setState(() => _photoBusy = true);
     try {
       final bytes = await picked.readAsBytes();
-      await _api.uploadAvatar(bytes, picked.name.isEmpty ? 'avatar.png' : picked.name);
+      await _api.uploadAvatar(
+        bytes,
+        picked.name.isEmpty ? 'avatar.png' : picked.name,
+      );
       if (mounted) showSnack(context, 'Profile photo updated.');
       await _load();
     } catch (e) {
@@ -142,7 +153,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Future<void> _linkDialog({SocialLink? existing}) async {
     final used = _profile!.socialLinks.map((l) => l.platform).toSet();
     final platforms = SocialPlatform.labels.keys
-        .where((key) => existing != null ? key == existing.platform : !used.contains(key))
+        .where(
+          (key) =>
+              existing != null ? key == existing.platform : !used.contains(key),
+        )
         .toList();
     var platform = existing?.platform ?? platforms.first;
     final urlController = TextEditingController(text: existing?.url ?? '');
@@ -154,7 +168,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(existing == null ? 'Add social link' : 'Edit ${existing.platformDisplay}'),
+          title: Text(
+            existing == null
+                ? 'Add social link'
+                : 'Edit ${existing.platformDisplay}',
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -162,7 +180,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 initialValue: platform,
                 items: [
                   for (final key in platforms)
-                    DropdownMenuItem(value: key, child: Text(SocialPlatform.labels[key]!)),
+                    DropdownMenuItem(
+                      value: key,
+                      child: Text(SocialPlatform.labels[key]!),
+                    ),
                 ],
                 onChanged: existing == null
                     ? (value) => setDialogState(() => platform = value!)
@@ -178,7 +199,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
           actions: [
             TextButton(
-              onPressed: saving ? null : () => Navigator.of(dialogContext).pop(),
+              onPressed: saving
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(),
               child: const Text('Cancel'),
             ),
             FilledButton(
@@ -197,7 +220,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           await _api.updateSocialLink(existing.id, url);
                         }
                         changed = true;
-                        if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                        if (dialogContext.mounted) {
+                          Navigator.of(dialogContext).pop();
+                        }
                       } catch (e) {
                         if (dialogContext.mounted) {
                           setDialogState(() {
@@ -221,15 +246,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
-      body: _body(),
-    );
+    return BasePage(body: _body());
   }
 
   Widget _body() {
     if (_loadError != null) {
-      return ErrorView(message: _loadError!, onRetry: () => _load(fillForm: true));
+      return ErrorView(
+        message: _loadError!,
+        onRetry: () => _load(fillForm: true),
+      );
     }
     final profile = _profile;
     if (profile == null) {
@@ -237,100 +262,151 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
 
     final textTheme = Theme.of(context).textTheme;
-    final canAddLink = profile.socialLinks.length < SocialPlatform.labels.length;
+    final canAddLink =
+        profile.socialLinks.length < SocialPlatform.labels.length;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // ---- photo
-        Row(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 800),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            UserAvatar(url: profile.avatarUrl, username: profile.username, radius: 40),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _photoBusy ? null : _pickPhoto,
-                    icon: const Icon(Icons.photo_camera),
-                    label: const Text('Choose photo'),
-                  ),
-                  if (profile.avatarUrl.isNotEmpty)
-                    OutlinedButton.icon(
-                      onPressed: _photoBusy ? null : _removePhoto,
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Remove photo'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Edit profile', style: textTheme.displaySmall),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        UserAvatar(
+                          url: profile.avatarUrl,
+                          username: profile.username,
+                          radius: 40,
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: _photoBusy ? null : _pickPhoto,
+                                icon: const Icon(Icons.photo_camera),
+                                label: const Text('Choose photo'),
+                              ),
+                              if (profile.avatarUrl.isNotEmpty)
+                                OutlinedButton.icon(
+                                  onPressed: _photoBusy ? null : _removePhoto,
+                                  icon: const Icon(Icons.delete_outline),
+                                  label: const Text('Remove photo'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                ],
+                    const SizedBox(height: 8),
+                    Text('JPG or PNG, up to 2 MB.', style: textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Personal details', style: textTheme.headlineMedium),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _firstName,
+                      decoration: InputDecoration(
+                        labelText: 'First name',
+                        errorText: _fieldError('first_name'),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _lastName,
+                      decoration: InputDecoration(
+                        labelText: 'Last name',
+                        errorText: _fieldError('last_name'),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _bio,
+                      maxLength: 160,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: 'Bio',
+                        errorText: _fieldError('bio'),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: Text(_saving ? 'Saving...' : 'Save'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Social links', style: textTheme.headlineMedium),
+                    const SizedBox(height: 8),
+                    if (profile.socialLinks.isEmpty)
+                      const Text('No links yet.'),
+                    for (final link in profile.socialLinks)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(link.platformDisplay),
+                        subtitle: Text(
+                          link.url,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit),
+                              tooltip: 'Edit',
+                              onPressed: () => _linkDialog(existing: link),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: 'Remove',
+                              onPressed: () => _deleteLink(link),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (canAddLink)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _linkDialog(),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add social link'),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        const Text('JPG or PNG, up to 2 MB.'),
-        const SizedBox(height: 24),
-
-        // ---- details
-        TextField(
-          controller: _firstName,
-          decoration: InputDecoration(labelText: 'First name', errorText: _fieldError('first_name')),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _lastName,
-          decoration: InputDecoration(labelText: 'Last name', errorText: _fieldError('last_name')),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _bio,
-          maxLength: 160,
-          maxLines: 3,
-          decoration: InputDecoration(labelText: 'Bio', errorText: _fieldError('bio')),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Saving...' : 'Save'),
-        ),
-        const SizedBox(height: 32),
-
-        // ---- social links
-        Text('Social links', style: textTheme.titleMedium),
-        const SizedBox(height: 8),
-        if (profile.socialLinks.isEmpty) const Text('No links yet.'),
-        for (final link in profile.socialLinks)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(link.platformDisplay),
-            subtitle: Text(link.url, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  tooltip: 'Edit',
-                  onPressed: () => _linkDialog(existing: link),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Remove',
-                  onPressed: () => _deleteLink(link),
-                ),
-              ],
-            ),
-          ),
-        if (canAddLink)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () => _linkDialog(),
-              icon: const Icon(Icons.add),
-              label: const Text('Add social link'),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }

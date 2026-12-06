@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../users_api.dart';
+import '../user_services/users_api.dart';
 
 /// Short message at the bottom of the screen (the Flutter version of the toast).
 void showSnack(BuildContext context, String message) {

@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../users_api.dart';
-import 'ui_helpers.dart';
+import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
+import 'package:minlife_mobile/app/ui/base_page.dart';
+
+import '../user_services/users_api.dart';
+import '../user_ui/ui_helpers.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -50,7 +53,10 @@ class _RegisterPageState extends State<RegisterPage> {
       _busy = true;
       _errors = {};
     });
-    final api = UsersApi(context.read<CookieRequest>());
+    final api = UsersApi(
+      context.read<CookieRequest>(),
+      context.read<ApiClient>(),
+    );
     try {
       await api.register(
         username: _username.text.trim(),
@@ -76,91 +82,114 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Register')),
+    return BasePage(
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(16),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Create your account',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 24),
-                TextField(
-                  controller: _username,
-                  decoration: InputDecoration(
-                    labelText: 'Username',
-                    errorText: _fieldError('username'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _firstName,
-                        decoration: InputDecoration(
-                          labelText: 'First name',
-                          errorText: _fieldError('first_name'),
-                        ),
+                    Text(
+                      'Create your account',
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Join the community and share a more intentional life.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: _username,
+                      decoration: InputDecoration(
+                        labelText: 'Username',
+                        errorText: _fieldError('username'),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _lastName,
-                        decoration: InputDecoration(
-                          labelText: 'Last name',
-                          errorText: _fieldError('last_name'),
-                        ),
+                    const SizedBox(height: 16),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final fields = [
+                          TextField(
+                            controller: _firstName,
+                            decoration: InputDecoration(
+                              labelText: 'First name',
+                              errorText: _fieldError('first_name'),
+                            ),
+                          ),
+                          TextField(
+                            controller: _lastName,
+                            decoration: InputDecoration(
+                              labelText: 'Last name',
+                              errorText: _fieldError('last_name'),
+                            ),
+                          ),
+                        ];
+                        return constraints.maxWidth < 440
+                            ? Column(
+                                children: [
+                                  fields[0],
+                                  const SizedBox(height: 16),
+                                  fields[1],
+                                ],
+                              )
+                            : Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: fields[0]),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: fields[1]),
+                                ],
+                              );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: 'Email (optional)',
+                        errorText: _fieldError('email'),
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _password1,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        errorText: _fieldError('password1'),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _password2,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: 'Confirm password',
+                        errorText: _fieldError('password2'),
+                      ),
+                      onSubmitted: (_) => _submit(),
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: _busy ? null : _submit,
+                      child: Text(
+                        _busy ? 'Creating account...' : 'Create account',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.goNamed('login'),
+                      child: const Text('Already have an account? Login'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: 'Email (optional)',
-                    errorText: _fieldError('email'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _password1,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    errorText: _fieldError('password1'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _password2,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: 'Confirm password',
-                    errorText: _fieldError('password2'),
-                  ),
-                  onSubmitted: (_) => _submit(),
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: Text(_busy ? 'Creating account...' : 'Create account'),
-                ),
-                TextButton(
-                  onPressed: () => context.goNamed('login'),
-                  child: const Text('Already have an account? Login'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
