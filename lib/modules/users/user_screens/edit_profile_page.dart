@@ -62,8 +62,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
         _profile = profile;
         _loadError = null;
         if (fillForm) {
-          _firstName.text = profile.firstName;
-          _lastName.text = profile.lastName;
+          var firstName = profile.firstName;
+          var lastName = profile.lastName;
+          final fullName = profile.fullName.trim();
+          if (firstName.isEmpty && lastName.isEmpty && fullName.isNotEmpty) {
+            final nameParts = fullName.split(RegExp(r'\s+'));
+            firstName = nameParts.first;
+            lastName = nameParts.skip(1).join(' ');
+          }
+          _firstName.text = firstName;
+          _lastName.text = lastName;
           _bio.text = profile.bio;
         }
       });
@@ -75,19 +83,27 @@ class _EditProfilePageState extends State<EditProfilePage> {
   // ------------------------------------------------------------- profile
 
   Future<void> _save() async {
+    final firstName = _firstName.text.trim();
+    final lastName = _lastName.text.trim();
+    final bio = _bio.text.trim();
     setState(() {
       _saving = true;
       _errors = {};
     });
     try {
       await _api.updateProfile(
-        firstName: _firstName.text.trim(),
-        lastName: _lastName.text.trim(),
-        bio: _bio.text.trim(),
+        firstName: firstName,
+        lastName: lastName,
+        bio: bio,
       );
       if (!mounted) return;
       showSnack(context, 'Profile updated.');
-      context.pop();
+      context.goNamed(
+        'profile',
+        queryParameters: {
+          'refresh': DateTime.now().microsecondsSinceEpoch.toString(),
+        },
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _errors = e.errors);
@@ -271,14 +287,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text('Edit profile', style: textTheme.displaySmall),
+            ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Edit profile', style: textTheme.displaySmall),
-                    const SizedBox(height: 20),
+                    Text('Profile picture', style: textTheme.headlineMedium),
+                    const SizedBox(height: 16),
                     Row(
                       children: [
                         UserAvatar(
@@ -347,11 +367,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         errorText: _fieldError('bio'),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: Text(_saving ? 'Saving...' : 'Save'),
-                    ),
                   ],
                 ),
               ),
@@ -368,23 +383,34 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       const Text('No links yet.'),
                     for (final link in profile.socialLinks)
                       ListTile(
+                        key: ValueKey(link.id),
                         contentPadding: EdgeInsets.zero,
-                        title: Text(link.platformDisplay),
+                        title: Text(
+                          link.platformDisplay,
+                          style: textTheme.titleMedium,
+                        ),
                         subtitle: Text(
                           link.url,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodyMedium,
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.edit),
+                              icon: Icon(
+                                Icons.edit,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                               tooltip: 'Edit',
                               onPressed: () => _linkDialog(existing: link),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline),
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                               tooltip: 'Remove',
                               onPressed: () => _deleteLink(link),
                             ),
@@ -402,6 +428,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Saving...' : 'Save'),
               ),
             ),
           ],

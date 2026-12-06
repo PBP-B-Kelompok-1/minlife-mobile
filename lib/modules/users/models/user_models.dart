@@ -91,6 +91,7 @@ class UserProfile {
   final bool isModerator;
   bool isFollowing;
   final int followingCount;
+  final int? zenPoints;
 
   /// Only sent for your own profile (followers are private).
   final int? followersCount;
@@ -108,6 +109,7 @@ class UserProfile {
     required this.isModerator,
     required this.isFollowing,
     required this.followingCount,
+    this.zenPoints,
     required this.followersCount,
     required this.socialLinks,
     required this.badges,
@@ -124,6 +126,7 @@ class UserProfile {
         isModerator: (json['is_moderator'] ?? false) as bool,
         isFollowing: (json['is_following'] ?? false) as bool,
         followingCount: (json['following_count'] ?? 0) as int,
+        zenPoints: json['zen_points'] as int?,
         followersCount: json['followers_count'] as int?,
         socialLinks: ((json['social_links'] ?? []) as List)
             .map((e) => SocialLink.fromJson(e as Map<String, dynamic>))

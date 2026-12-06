@@ -29,7 +29,8 @@ final usersRoutes = <RouteBase>[
   GoRoute(
     name: 'profile',
     path: '/profile',
-    builder: (context, state) => const ProfilePage(),
+    builder: (context, state) =>
+        ProfilePage(refreshToken: state.uri.queryParameters['refresh']),
   ),
   GoRoute(
     name: 'user-profile',

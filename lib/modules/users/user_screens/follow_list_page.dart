@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
 import 'package:minlife_mobile/app/ui/base_page.dart';
+import 'package:minlife_mobile/app/ui/theme.dart';
 
 import '../models/user_models.dart';
 import '../user_services/users_api.dart';
@@ -91,18 +92,21 @@ class _FollowListPageState extends State<FollowListPage> {
                       itemBuilder: (context, index) {
                         final person = people[index];
                         return Card(
-                          child: ListTile(
-                            leading: UserAvatar(
-                              url: person.avatarUrl,
-                              username: person.username,
-                            ),
-                            title: Text(person.username),
-                            subtitle: person.fullName.isEmpty
-                                ? null
-                                : Text(person.fullName),
-                            onTap: () => context.pushNamed(
-                              'user-profile',
-                              pathParameters: {'userId': person.id},
+                          child: ListTileTheme(
+                            data: AppTheme.userListTileTheme,
+                            child: ListTile(
+                              leading: UserAvatar(
+                                url: person.avatarUrl,
+                                username: person.username,
+                              ),
+                              title: Text(person.username),
+                              subtitle: person.fullName.isEmpty
+                                  ? null
+                                  : Text(person.fullName),
+                              onTap: () => context.pushNamed(
+                                'user-profile',
+                                pathParameters: {'userId': person.id},
+                              ),
                             ),
                           ),
                         );

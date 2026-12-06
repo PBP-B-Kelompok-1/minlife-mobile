@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
 import 'package:minlife_mobile/app/ui/base_page.dart';
+import 'package:minlife_mobile/app/ui/theme.dart';
 
 import '../models/user_models.dart';
 import '../user_services/users_api.dart';
@@ -130,6 +131,7 @@ class _SearchPageState extends State<SearchPage> {
                       controller: _controller,
                       autofocus: true,
                       onChanged: _onChanged,
+                      style: const TextStyle(color: AppColors.ink),
                       decoration: const InputDecoration(
                         hintText: 'Search by username or name...',
                         prefixIcon: Icon(Icons.search),
@@ -163,32 +165,35 @@ class _SearchPageState extends State<SearchPage> {
                       final user = _results[index];
                       final busy = _busyIds.contains(user.id);
                       return Card(
-                        child: ListTile(
-                          leading: UserAvatar(
-                            url: user.avatarUrl,
-                            username: user.username,
+                        child: ListTileTheme(
+                          data: AppTheme.userListTileTheme,
+                          child: ListTile(
+                            leading: UserAvatar(
+                              url: user.avatarUrl,
+                              username: user.username,
+                            ),
+                            title: Text(user.username),
+                            subtitle: user.fullName.isEmpty
+                                ? null
+                                : Text(user.fullName),
+                            onTap: () => context.pushNamed(
+                              'user-profile',
+                              pathParameters: {'userId': user.id},
+                            ),
+                            trailing: user.isFollowing
+                                ? OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _toggleFollow(user),
+                                    child: const Text('Unfollow'),
+                                  )
+                                : FilledButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _toggleFollow(user),
+                                    child: const Text('Follow'),
+                                  ),
                           ),
-                          title: Text(user.username),
-                          subtitle: user.fullName.isEmpty
-                              ? null
-                              : Text(user.fullName),
-                          onTap: () => context.pushNamed(
-                            'user-profile',
-                            pathParameters: {'userId': user.id},
-                          ),
-                          trailing: user.isFollowing
-                              ? OutlinedButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => _toggleFollow(user),
-                                  child: const Text('Unfollow'),
-                                )
-                              : FilledButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => _toggleFollow(user),
-                                  child: const Text('Follow'),
-                                ),
                         ),
                       );
                     },

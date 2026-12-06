@@ -18,8 +18,9 @@ const int _badgePreviewCount = 6;
 /// Your own profile (leave [userId] null) or someone else's.
 class ProfilePage extends StatefulWidget {
   final String? userId;
+  final String? refreshToken;
 
-  const ProfilePage({super.key, this.userId});
+  const ProfilePage({super.key, this.userId, this.refreshToken});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -37,6 +38,16 @@ class _ProfilePageState extends State<ProfilePage> {
     final myId = context.read<SessionUser>().id;
     _isOwn = widget.userId == null || widget.userId == myId;
     _future = _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_isOwn &&
+        widget.refreshToken != null &&
+        widget.refreshToken != oldWidget.refreshToken) {
+      _reload();
+    }
   }
 
   Future<UserProfile> _load() async {
@@ -57,17 +68,40 @@ class _ProfilePageState extends State<ProfilePage> {
     return profile;
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() {
+    _future = _load();
+  });
 
   Future<void> _refresh() async {
     final next = _load();
-    setState(() => _future = next);
+    setState(() {
+      _future = next;
+    });
     try {
       await next;
     } catch (_) {}
   }
 
   Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out'),
+        content: const Text('Are you sure you want to log out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     final request = context.read<CookieRequest>();
     final session = context.read<SessionUser>();
     try {
@@ -121,8 +155,9 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _onMenu(String value) async {
     switch (value) {
       case 'edit':
+        final refreshToken = widget.refreshToken;
         await context.pushNamed('profile-edit');
-        if (mounted) _reload();
+        if (mounted && widget.refreshToken == refreshToken) _reload();
         break;
       case 'logout':
         await _logout();
@@ -155,19 +190,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     if (_isOwn)
-                      IconButton(
-                        icon: const Icon(Icons.search),
-                        tooltip: 'Find people',
-                        onPressed: () => context.pushNamed('people-search'),
-                      ),
-                    if (_isOwn)
                       PopupMenuButton<String>(
                         onSelected: _onMenu,
                         itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'edit',
-                            child: Text('Edit profile'),
-                          ),
                           PopupMenuItem(value: 'logout', child: Text('Logout')),
                           PopupMenuItem(
                             value: 'delete',
@@ -261,8 +286,21 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         child: Text('${profile.followersCount} followers'),
                       ),
+                    if (profile.zenPoints != null)
+                      Text('Zen points: ${profile.zenPoints}'),
                   ],
                 ),
+                if (_isOwn) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _onMenu('edit'),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit profile'),
+                    ),
+                  ),
+                ],
                 if (!_isOwn)
                   profile.isFollowing
                       ? OutlinedButton(
