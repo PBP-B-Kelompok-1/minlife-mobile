@@ -72,13 +72,17 @@ class PostCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.delete_outline_rounded,
-                              color: Theme.of(context).colorScheme.error,
+                              color: post.canDelete
+                                  ? Theme.of(context).colorScheme.error
+                                  : null,
                             ),
                             const SizedBox(width: 12),
                             Text(
                               'Delete',
                               style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
+                                color: post.canDelete
+                                    ? Theme.of(context).colorScheme.error
+                                    : null,
                               ),
                             ),
                           ],
