@@ -4,6 +4,7 @@ import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/comment.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_text_toolbar.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
+import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
 
 class CommentComposer extends StatefulWidget {
   const CommentComposer({super.key, this.isReply = false});
@@ -125,10 +126,7 @@ class _CommentCardState extends State<CommentCard> {
                           ),
                         ],
                       ),
-                      Text(
-                        comment.content,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
+                      RichContent(html: comment.content),
                       const SizedBox(height: 8),
                       Row(
                         children: [

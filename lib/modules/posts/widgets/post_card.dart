@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
+import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
 
 class PostCard extends StatelessWidget {
   const PostCard({
@@ -108,7 +109,7 @@ class PostCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(post.content, style: textTheme.bodyMedium),
+              RichContent(html: post.content),
               const SizedBox(height: 10),
               Row(
                 children: [
