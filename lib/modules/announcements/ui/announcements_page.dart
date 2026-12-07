@@ -3,14 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
+import 'package:minlife_mobile/modules/announcements/data/announcement_session.dart';
 import 'package:minlife_mobile/modules/announcements/data/announcements_repository.dart';
 import 'package:minlife_mobile/modules/announcements/models/announcement.dart';
+import 'package:minlife_mobile/modules/announcements/ui/announcement_form.dart';
 import 'package:minlife_mobile/modules/announcements/ui/announcement_widgets.dart';
 
 class AnnouncementsPage extends StatefulWidget {
-  const AnnouncementsPage({super.key, required this.repository});
+  const AnnouncementsPage({
+    super.key,
+    required this.repository,
+    this.session,
+    this.sharedAccount = false,
+  });
 
   final AnnouncementsRepository repository;
+  final AnnouncementSession? session;
+  final bool sharedAccount;
 
   @override
   State<AnnouncementsPage> createState() => _AnnouncementsPageState();
@@ -26,11 +35,129 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   String? _expandedId;
   Future<Announcement>? _details;
   late Future<AnnouncementPage> _list;
+  Future<AnnouncementCapabilities>? _access;
+  bool _deleting = false;
 
   @override
   void initState() {
     super.initState();
     _list = _load();
+    if (widget.session != null) _access = _loadAccess();
+  }
+
+  Future<AnnouncementCapabilities> _loadAccess() async {
+    await widget.session?.restore();
+    return widget.repository.capabilities();
+  }
+
+  Future<void> _refresh() async {
+    if (widget.session != null) setState(() => _access = _loadAccess());
+    await _reload();
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _signIn() async {
+    if (widget.sharedAccount) {
+      await context.pushNamed('login');
+      if (mounted) setState(() => _access = _loadAccess());
+      return;
+    }
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => _SignInDialog(session: widget.session!),
+    );
+    if (result == true && mounted) setState(() => _access = _loadAccess());
+  }
+
+  Future<void> _signOut() async {
+    try {
+      await widget.session!.signOut();
+      if (mounted) setState(() => _access = _loadAccess());
+    } catch (error) {
+      if (mounted) _showMessage(announcementErrorMessage(error));
+    }
+  }
+
+  Future<void> _openForm([Announcement? existing]) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            AnnouncementForm(repository: widget.repository, existing: existing),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    if (existing == null) {
+      _search.clear();
+      _sort = AnnouncementSort.newest;
+    }
+    _showMessage(
+      existing == null
+          ? 'Announcement posted successfully.'
+          : 'Announcement updated.',
+    );
+    await _reload(page: existing == null ? 1 : null);
+  }
+
+  Future<void> _delete(Announcement item) async {
+    if (_deleting) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete announcement?'),
+        content: Text('“${item.title}” will be permanently removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _deleting) return;
+    setState(() => _deleting = true);
+    try {
+      await widget.repository.delete(item.id);
+      if (!mounted) return;
+      _showMessage('Announcement deleted.');
+      await _reload(page: 1);
+    } catch (error) {
+      if (mounted) _showMessage(announcementErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+
+  Widget _accountActions(AnnouncementCapabilities access) {
+    final session = widget.session;
+    if (session == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (access.canCreate)
+          FilledButton(
+            onPressed: _openForm,
+            child: const Text('Add Announcement'),
+          ),
+        if (!session.loggedIn)
+          TextButton(onPressed: _signIn, child: const Text('Sign in')),
+        if (session.loggedIn && !widget.sharedAccount)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: _signOut,
+              child: const Text('Sign out'),
+            ),
+          ),
+      ],
+    );
   }
 
   Future<AnnouncementPage> _load() =>
@@ -73,9 +200,22 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => AnnouncementScaffold(
+  Widget build(BuildContext context) => FutureBuilder<AnnouncementCapabilities>(
+    future: _access,
+    builder: (context, access) => _buildPage(
+      access.connectionState == ConnectionState.done
+          ? access.data ?? const AnnouncementCapabilities()
+          : const AnnouncementCapabilities(),
+      access.error,
+    ),
+  );
+
+  Widget _buildPage(
+    AnnouncementCapabilities access,
+    Object? accessError,
+  ) => AnnouncementScaffold(
     child: RefreshIndicator(
-      onRefresh: _reload,
+      onRefresh: _refresh,
       child: CustomScrollView(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -87,6 +227,13 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
               children: [
                 const AnnouncementHeading(),
                 const SizedBox(height: 16),
+                if (accessError != null)
+                  AnnouncementError(
+                    accessError,
+                    onRetry: () => setState(() => _access = _loadAccess()),
+                  ),
+                if (accessError == null && _access != null)
+                  _accountActions(access),
                 TextField(
                   controller: _search,
                   textInputAction: TextInputAction.search,
@@ -201,8 +348,33 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                                       }),
                                     );
                                   }
-                                  return SelectableText(
-                                    snapshot.requireData.content,
+                                  final detail = snapshot.requireData;
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SelectableText(detail.content),
+                                      if (access.canChange || access.canDelete)
+                                        Wrap(
+                                          spacing: 8,
+                                          children: [
+                                            if (access.canChange)
+                                              TextButton(
+                                                onPressed: _deleting
+                                                    ? null
+                                                    : () => _openForm(detail),
+                                                child: const Text('Edit'),
+                                              ),
+                                            if (access.canDelete)
+                                              TextButton(
+                                                onPressed: _deleting
+                                                    ? null
+                                                    : () => _delete(detail),
+                                                child: const Text('Delete'),
+                                              ),
+                                          ],
+                                        ),
+                                    ],
                                   );
                                 },
                               )
@@ -241,6 +413,102 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   }
 }
 
+class _SignInDialog extends StatefulWidget {
+  const _SignInDialog({required this.session});
+
+  final AnnouncementSession session;
+
+  @override
+  State<_SignInDialog> createState() => _SignInDialogState();
+}
+
+class _SignInDialogState extends State<_SignInDialog> {
+  final _username = TextEditingController();
+  final _password = TextEditingController();
+  final _form = GlobalKey<FormState>();
+  bool _working = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_working || !_form.currentState!.validate()) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      await widget.session.signIn(_username.text.trim(), _password.text);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _working = false;
+        _error = announcementErrorMessage(error);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _username.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_working,
+    child: AlertDialog(
+      scrollable: true,
+      title: const Text('Sign in to Minlife'),
+      content: AutofillGroup(
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _username,
+                enabled: !_working,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.username],
+                decoration: const InputDecoration(labelText: 'Username'),
+                validator: (value) =>
+                    value!.trim().isEmpty ? 'Enter a username.' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _password,
+                enabled: !_working,
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                decoration: const InputDecoration(labelText: 'Password'),
+                validator: (value) =>
+                    value!.isEmpty ? 'Enter a password.' : null,
+                onFieldSubmitted: (_) => _submit(),
+              ),
+              if (_error case final error?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(error),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _working ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _working ? null : _submit,
+          child: Text(_working ? 'Signing in…' : 'Sign in'),
+        ),
+      ],
+    ),
+  );
+}
+
 class AnnouncementDetailPage extends StatefulWidget {
   const AnnouncementDetailPage({
     super.key,
@@ -261,8 +529,9 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
   @override
   void didUpdateWidget(covariant AnnouncementDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.id != oldWidget.id)
+    if (widget.id != oldWidget.id) {
       _detail = widget.repository.detail(widget.id);
+    }
   }
 
   @override
@@ -278,13 +547,14 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
             if (snapshot.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (snapshot.hasError)
+            if (snapshot.hasError) {
               return AnnouncementError(
                 snapshot.error,
                 onRetry: () => setState(
                   () => _detail = widget.repository.detail(widget.id),
                 ),
               );
+            }
             final item = snapshot.requireData;
             return AnnouncementCard(
               announcement: item,

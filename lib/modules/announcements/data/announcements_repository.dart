@@ -2,11 +2,12 @@ import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/modules/announcements/models/announcement.dart';
 
 class AnnouncementsRepository {
-  AnnouncementsRepository(this._api);
+  AnnouncementsRepository(this._api, {this.sessionHeaders});
 
   static const path = '/api/v1/announcements/';
   static const pageSize = 5;
   final ApiClient _api;
+  final Map<String, String> Function()? sessionHeaders;
 
   String _detailPath(String id) => '$path${Uri.encodeComponent(id)}/';
 
@@ -31,6 +32,31 @@ class AnnouncementsRepository {
 
   Future<AnnouncementCapabilities> capabilities() async =>
       AnnouncementCapabilities.fromJson(
-        await _api.getJson('${path}capabilities/'),
+        await _api.getJson(
+          '${path}capabilities/',
+          headers: sessionHeaders?.call(),
+        ),
       );
+
+  Future<Announcement> create(String title, String content) async =>
+      Announcement.fromJson(
+        await _api.postJson(
+          path,
+          headers: sessionHeaders?.call(),
+          body: {'title': title, 'content': content},
+        ),
+      );
+
+  Future<Announcement> update(String id, String title, String content) async =>
+      Announcement.fromJson(
+        await _api.patchJson(
+          _detailPath(id),
+          headers: sessionHeaders?.call(),
+          body: {'title': title, 'content': content},
+        ),
+      );
+
+  Future<void> delete(String id) async {
+    await _api.deleteJson(_detailPath(id), headers: sessionHeaders?.call());
+  }
 }
