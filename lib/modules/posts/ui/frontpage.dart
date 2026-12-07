@@ -54,9 +54,15 @@ class PostsFeed extends StatefulWidget {
 }
 
 class _PostsFeedState extends State<PostsFeed> {
+  // The current endpoint returns the whole feed, so this is deliberately UI
+  // paging. Keeping the rendered slice small avoids eagerly building every
+  // rich post card until the user asks for more.
+  static const _postsPerPage = 10;
+
   late final ApiClient _apiClient;
   late final PostsRepository _repository;
   late Future<List<Post>> _postsFuture;
+  var _visiblePostCount = _postsPerPage;
 
   @override
   void initState() {
@@ -72,7 +78,16 @@ class _PostsFeedState extends State<PostsFeed> {
     super.dispose();
   }
 
-  void _reload() => setState(() => _postsFuture = _repository.getPosts());
+  void _reload() => setState(() {
+    _visiblePostCount = _postsPerPage;
+    _postsFuture = _repository.getPosts();
+  });
+
+  void _loadMore(int totalPosts) => setState(() {
+    _visiblePostCount = (_visiblePostCount + _postsPerPage)
+        .clamp(0, totalPosts)
+        .toInt();
+  });
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Post>>(
@@ -95,12 +110,26 @@ class _PostsFeedState extends State<PostsFeed> {
           child: Center(child: Text('No posts yet.')),
         );
       }
+      final visiblePosts = posts.take(_visiblePostCount);
+      final hasMorePosts = _visiblePostCount < posts.length;
+
       return Column(
         children: [
-          for (final post in posts) ...[
+          for (final post in visiblePosts) ...[
             PostCard(post: post),
             const SizedBox(height: 24),
           ],
+          if (hasMorePosts)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: OutlinedButton.icon(
+                onPressed: () => _loadMore(posts.length),
+                icon: const Icon(Icons.expand_more_rounded),
+                label: Text(
+                  'Load ${(_postsPerPage).clamp(0, posts.length - _visiblePostCount)} more posts',
+                ),
+              ),
+            ),
         ],
       );
     },

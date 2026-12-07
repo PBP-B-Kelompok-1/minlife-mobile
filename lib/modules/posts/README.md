@@ -9,3 +9,4 @@
 - UI for frontpage, post details page, form: https://chatgpt.com/s/cx_6b13db13b80c8191bfbc34bda6e04037
 - API with best practices: https://chatgpt.com/s/cx_6b13ecf5926081918e4e84a1bdaca2a9
 - Fetch Posts and Comments from API: https://chatgpt.com/s/cx_6b1694e09490819191d7317a44783af5
+- Frontpage posts client-side paging: https://chatgpt.com/s/cx_6b16a71cde3c819186d107e1c0df1b00
