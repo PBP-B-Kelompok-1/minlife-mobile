@@ -16,6 +16,7 @@ class AppColors {
 
 class AppTheme {
   static const double radius = 20;
+  static const String globalFontFamily = 'Quicksand';
 
   static ThemeData light() {
     const colorScheme = ColorScheme.light(
@@ -41,7 +42,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.paperDim,
-      fontFamily: 'Quicksand',
+      fontFamily: globalFontFamily,
       visualDensity: VisualDensity.adaptivePlatformDensity,
 
       textTheme: const TextTheme(
@@ -138,8 +139,8 @@ class AppTheme {
         foregroundColor: AppColors.inkLight,
         elevation: 0,
         titleTextStyle: TextStyle(
+          fontFamily: globalFontFamily,
           fontSize: 20,
-          fontWeight: FontWeight.bold,
           color: AppColors.inkLight,
         ),
       ),
@@ -161,8 +162,8 @@ class AppTheme {
         iconColor: AppColors.inkLight,
         selectedColor: AppColors.inkLight,
         titleTextStyle: TextStyle(
+          fontFamily: globalFontFamily,
           color: AppColors.inkLight,
-          fontWeight: FontWeight.w600,
         ),
       ),
 
@@ -186,6 +187,7 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.secondary,
         contentTextStyle: const TextStyle(
+          fontFamily: globalFontFamily,
           color: AppColors.inkLight,
         ),
         behavior: SnackBarBehavior.floating,

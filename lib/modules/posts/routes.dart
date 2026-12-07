@@ -1,8 +1,28 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:minlife_mobile/app/ui/base_page.dart';
+import 'package:minlife_mobile/modules/posts/ui/frontpage.dart';
+import 'package:minlife_mobile/modules/posts/ui/post_detail_page.dart';
+import 'package:minlife_mobile/modules/posts/ui/post_form_page.dart';
 
 final postsRoutes = <RouteBase>[
-  // TODO: real pages
-  GoRoute(name: 'posts', path: '/posts', builder: (context, state) => BasePage(body: Text('posts'),),),
+  GoRoute(
+    name: 'posts',
+    path: '/posts',
+    builder: (context, state) => const Frontpage(),
+  ),
+  GoRoute(
+    name: 'post-create',
+    path: '/posts/create',
+    builder: (context, state) => const PostFormPage(),
+  ),
+  GoRoute(
+    name: 'post-edit',
+    path: '/posts/:postId/edit',
+    builder: (context, state) => const PostFormPage(isEditing: true),
+  ),
+  GoRoute(
+    name: 'post-detail',
+    path: '/posts/:postId',
+    builder: (context, state) =>
+        PostDetailPage(postId: state.pathParameters['postId']!),
+  ),
 ];
