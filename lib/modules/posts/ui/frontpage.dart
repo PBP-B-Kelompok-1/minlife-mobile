@@ -4,6 +4,10 @@ import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
+import 'package:minlife_mobile/app/api/api_client.dart';
+import 'package:minlife_mobile/modules/posts/data/quotes_repository.dart';
+import 'package:minlife_mobile/modules/posts/data/quotes_api_service.dart';
+import 'package:minlife_mobile/modules/posts/models/quote.dart';
 
 /// The community feed landing page. Its preview data will be replaced by the
 /// posts state layer once the API is connected.
@@ -69,11 +73,7 @@ class Frontpage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             children: [
-              const Quote(
-                text: 'The ability to speak does not make you intelligent.',
-                author: 'Qui-Gon Gym to Sith Lord, Darth Binks',
-                year: 3124,
-              ),
+              const RandomQuote(),
               const SizedBox(height: 8),
               const LatestAnnouncement(
                 title: 'Welcome to Minlife Community',
@@ -93,17 +93,67 @@ class Frontpage extends StatelessWidget {
   }
 }
 
-class Quote extends StatelessWidget {
-  const Quote({
-    super.key,
-    required this.text,
-    required this.author,
-    required this.year,
-  });
+class RandomQuote extends StatefulWidget {
+  const RandomQuote({super.key});
 
-  final String text;
-  final String author;
-  final int year;
+  // yeah i wont make a factory for this, we only use this endpoint once
+  static const String _quotesEndpoint = String.fromEnvironment(
+    'API_QUOTES_URL',
+    defaultValue: 'https://jovan-finesta-minimalist-quotes-api.pws.cs.ui.ac.id/',
+  );
+
+  @override
+  State<RandomQuote> createState() => _RandomQuoteState();
+}
+
+class _RandomQuoteState extends State<RandomQuote> {
+  late final ApiClient _quotesClient;
+  late final Future<Quote> _quoteFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _quotesClient = ApiClient(
+      baseUri: Uri.parse(RandomQuote._quotesEndpoint),
+    );
+    _quoteFuture = QuotesRepository(
+      QuotesApiService(_quotesClient),
+      _quotesClient,
+    ).getRandomQuote();
+  }
+
+  @override
+  void dispose() {
+    _quotesClient.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Quote>(
+    future: _quoteFuture,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const SizedBox(
+          height: 160,
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (snapshot.hasError) {
+        // errors dont show up, pretend the quotes section didnt exist
+        return const SizedBox.shrink();
+      }
+
+      final quote = snapshot.data;
+      if (quote == null) return const SizedBox.shrink();
+      return _QuoteView(quote: quote);
+    },
+  );
+}
+
+class _QuoteView extends StatelessWidget {
+  const _QuoteView({required this.quote});
+
+  final Quote quote;
 
   @override
   Widget build(BuildContext context) {
@@ -113,12 +163,12 @@ class Quote extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            '“$text”',
+            '“${quote.quote}”',
             textAlign: TextAlign.center,
             style: textTheme.displaySmall?.copyWith(height: 1.3),
           ),
           const SizedBox(height: 8),
-          Text('— $author, $year', style: textTheme.bodySmall),
+          Text('— ${quote.author}, ${quote.year}', style: textTheme.bodySmall),
         ],
       ),
     );
