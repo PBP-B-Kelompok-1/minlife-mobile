@@ -261,62 +261,88 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
         ),
       );
 
-  Widget _filters() => Column(
-    children: [
-      TextField(
-        controller: _search,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: 'Search announcements',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: IconButton(
-            tooltip: 'Clear search',
-            onPressed: () {
-              _search.clear();
-              _reload(page: 1);
-            },
-            icon: const Icon(Icons.clear),
-          ),
+  Widget _filters() {
+    const sortWidth = 146.0;
+    final search = TextField(
+      controller: _search,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Search announcements',
+        prefixIcon: const Icon(Icons.search, size: 20),
+        prefixIconConstraints: const BoxConstraints(minWidth: 40),
+        suffixIcon: ValueListenableBuilder(
+          valueListenable: _search,
+          builder: (context, value, child) => value.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () {
+                    _search.clear();
+                    _reload(page: 1);
+                  },
+                  icon: const Icon(Icons.clear, size: 18),
+                ),
         ),
-        onSubmitted: (_) => _reload(page: 1),
-        onChanged: (_) {
-          _debounce?.cancel();
-          _debounce = Timer(
-            const Duration(milliseconds: 300),
-            () => _reload(page: 1),
-          );
-        },
+        suffixIconConstraints: const BoxConstraints(),
       ),
-      const SizedBox(height: 12),
-      Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 180),
-          child: DropdownButtonFormField<AnnouncementSort>(
-            key: ValueKey(_sort),
-            initialValue: _sort,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Sort by'),
-            items: const [
-              DropdownMenuItem(
-                value: AnnouncementSort.newest,
-                child: Text('Newest first'),
-              ),
-              DropdownMenuItem(
-                value: AnnouncementSort.oldest,
-                child: Text('Oldest first'),
-              ),
+      onSubmitted: (_) => _reload(page: 1),
+      onChanged: (_) {
+        _debounce?.cancel();
+        _debounce = Timer(
+          const Duration(milliseconds: 300),
+          () => _reload(page: 1),
+        );
+      },
+    );
+    final sort = SizedBox(
+      width: sortWidth,
+      child: Semantics(
+        label: 'Sort announcements',
+        child: DropdownButtonFormField<AnnouncementSort>(
+          key: ValueKey(_sort),
+          initialValue: _sort,
+          isExpanded: true,
+          items: const [
+            DropdownMenuItem(
+              value: AnnouncementSort.newest,
+              child: Text('Newest first'),
+            ),
+            DropdownMenuItem(
+              value: AnnouncementSort.oldest,
+              child: Text('Oldest first'),
+            ),
+          ],
+          onChanged: (sort) {
+            if (sort == null || sort == _sort) return;
+            _sort = sort;
+            _reload(page: 1);
+          },
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaledText = MediaQuery.textScalerOf(context).scale(14);
+        if (constraints.maxWidth >= 350 && scaledText <= 16) {
+          return Row(
+            children: [
+              Expanded(child: search),
+              const SizedBox(width: 12),
+              sort,
             ],
-            onChanged: (sort) {
-              if (sort == null || sort == _sort) return;
-              _sort = sort;
-              _reload(page: 1);
-            },
-          ),
-        ),
-      ),
-    ],
-  );
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            search,
+            const SizedBox(height: 12),
+            Align(alignment: AlignmentDirectional.centerEnd, child: sort),
+          ],
+        );
+      },
+    );
+  }
 
   Widget _results(
     AnnouncementCapabilities access,
