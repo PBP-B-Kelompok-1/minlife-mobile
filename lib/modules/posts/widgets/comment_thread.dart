@@ -1,22 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
+import 'package:minlife_mobile/modules/posts/models/comment.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_text_toolbar.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
-
-class PostComment {
-  const PostComment({
-    required this.author,
-    required this.content,
-    required this.voteCount,
-    this.replies = const [],
-  });
-
-  final String author;
-  final String content;
-  final int voteCount;
-  final List<PostComment> replies;
-}
 
 class CommentComposer extends StatefulWidget {
   const CommentComposer({super.key, this.isReply = false});
@@ -48,10 +35,7 @@ class _CommentComposerState extends State<CommentComposer> {
           Expanded(
             child: Column(
               children: [
-                RichTextToolbar(
-                  controller: _controller,
-                  isComment: true,
-                ),
+                RichTextToolbar(controller: _controller, isComment: true),
                 const SizedBox(height: 8),
                 Container(
                   height: 120,
@@ -96,7 +80,7 @@ class _CommentComposerState extends State<CommentComposer> {
 class CommentCard extends StatefulWidget {
   const CommentCard({super.key, required this.comment, this.isReply = false});
 
-  final PostComment comment;
+  final Comment comment;
   final bool isReply;
 
   @override
@@ -119,7 +103,7 @@ class _CommentCardState extends State<CommentCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PostAvatar(
-                  name: comment.author,
+                  name: comment.username,
                   radius: widget.isReply ? 18 : 22,
                 ),
                 const SizedBox(width: 12),
@@ -130,7 +114,7 @@ class _CommentCardState extends State<CommentCard> {
                       Row(
                         children: [
                           Text(
-                            comment.author,
+                            comment.username,
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(color: AppColors.tertiary),
                           ),

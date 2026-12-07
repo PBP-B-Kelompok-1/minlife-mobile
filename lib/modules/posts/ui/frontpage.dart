@@ -8,56 +8,12 @@ import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/modules/posts/data/quotes_repository.dart';
 import 'package:minlife_mobile/modules/posts/data/quotes_api_service.dart';
 import 'package:minlife_mobile/modules/posts/models/quote.dart';
+import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
+import 'package:minlife_mobile/modules/posts/data/posts_repository.dart';
 
-/// The community feed landing page. Its preview data will be replaced by the
-/// posts state layer once the API is connected.
+/// The community feed landing page.
 class Frontpage extends StatelessWidget {
   const Frontpage({super.key});
-
-  static final _previewPosts = <Post>[
-    Post(
-      id: 'a6e247d5-8793-4fee-9282-61c235a93025',
-      userId: '563b8a95-4d72-4d1e-b6d3-f578561cd049',
-      username: 'johnfigma',
-      avatarUrl: null,
-      title: 'Lorem',
-      content: 'ipsum dolor sit amet...',
-      tags: const [
-        PostTag(
-          id: '41835bd8-7cb3-42f8-afdf-12fa55f8830f',
-          title: 'minimalism',
-        ),
-        PostTag(id: '2ba062e0-1b99-4c9b-96db-7c027c730b5f', title: 'man'),
-      ],
-      voteCount: 24,
-      userVoteValue: 0,
-      commentCount: 6,
-      challengeImageUrl: null,
-      createdAt: DateTime.utc(2026, 12, 4),
-      updatedAt: null,
-      canUpdate: true,
-      canDelete: true,
-    ),
-    Post(
-      id: '1fda9197-9e0d-42c4-b2ed-5d5d4c8607d7',
-      userId: '1c788fff-ec9a-4bde-b469-a0ae658b0b8b',
-      username: 'enzo',
-      avatarUrl: null,
-      title: 'i love you john',
-      content: 'muah muah muah',
-      tags: const [
-        PostTag(id: '4afbf054-5214-4c4d-b39f-f75789bea6c4', title: 'routine'),
-      ],
-      voteCount: -14132,
-      userVoteValue: 0,
-      commentCount: 2164,
-      challengeImageUrl: null,
-      createdAt: DateTime.utc(2026, 12, 3),
-      updatedAt: null,
-      canUpdate: false,
-      canDelete: false,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -81,10 +37,7 @@ class Frontpage extends StatelessWidget {
                 date: '4 Dec 2026',
               ),
               const SizedBox(height: 24),
-              for (final post in _previewPosts) ...[
-                PostCard(post: post),
-                const SizedBox(height: 24),
-              ],
+              const PostsFeed(),
             ],
           ),
         ),
@@ -93,13 +46,99 @@ class Frontpage extends StatelessWidget {
   }
 }
 
+class PostsFeed extends StatefulWidget {
+  const PostsFeed({super.key});
+
+  @override
+  State<PostsFeed> createState() => _PostsFeedState();
+}
+
+class _PostsFeedState extends State<PostsFeed> {
+  late final ApiClient _apiClient;
+  late final PostsRepository _repository;
+  late Future<List<Post>> _postsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _apiClient = ApiClient();
+    _repository = PostsRepository(PostsApiService(_apiClient), _apiClient);
+    _postsFuture = _repository.getPosts();
+  }
+
+  @override
+  void dispose() {
+    _apiClient.close();
+    super.dispose();
+  }
+
+  void _reload() => setState(() => _postsFuture = _repository.getPosts());
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Post>>(
+    future: _postsFuture,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 48),
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (snapshot.hasError) {
+        return _FeedError(onRetry: _reload);
+      }
+
+      final posts = snapshot.data ?? const <Post>[];
+      if (posts.isEmpty) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 48),
+          child: Center(child: Text('No posts yet.')),
+        );
+      }
+      return Column(
+        children: [
+          for (final post in posts) ...[
+            PostCard(post: post),
+            const SizedBox(height: 24),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+class _FeedError extends StatelessWidget {
+  const _FeedError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 48),
+    child: Center(
+      child: Column(
+        children: [
+          const Text('Could not load posts.'),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class RandomQuote extends StatefulWidget {
   const RandomQuote({super.key});
 
   // yeah i wont make a factory for this, we only use this endpoint once
   static const String _quotesEndpoint = String.fromEnvironment(
     'API_QUOTES_URL',
-    defaultValue: 'https://jovan-finesta-minimalist-quotes-api.pws.cs.ui.ac.id/',
+    defaultValue:
+        'https://jovan-finesta-minimalist-quotes-api.pws.cs.ui.ac.id/',
   );
 
   @override
@@ -113,9 +152,7 @@ class _RandomQuoteState extends State<RandomQuote> {
   @override
   void initState() {
     super.initState();
-    _quotesClient = ApiClient(
-      baseUri: Uri.parse(RandomQuote._quotesEndpoint),
-    );
+    _quotesClient = ApiClient(baseUri: Uri.parse(RandomQuote._quotesEndpoint));
     _quoteFuture = QuotesRepository(
       QuotesApiService(_quotesClient),
       _quotesClient,

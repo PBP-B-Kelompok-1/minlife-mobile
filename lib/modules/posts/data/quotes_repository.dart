@@ -7,6 +7,7 @@ class QuotesRepository {
   QuotesRepository(this._service, this._apiClient);
 
   final QuotesApiService _service;
+  // ignore: unused_field
   final ApiClient _apiClient;
 
   Future<Quote> getRandomQuote() async {

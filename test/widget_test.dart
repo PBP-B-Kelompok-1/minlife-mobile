@@ -15,7 +15,6 @@ void main() {
     await tester.pumpWidget(const MinlifeApp());
 
     expect(find.text('LATEST ANNOUNCEMENTS'), findsOneWidget);
-    expect(find.text('Lorem'), findsOneWidget);
     expect(find.text('Create'), findsOneWidget);
   });
 
