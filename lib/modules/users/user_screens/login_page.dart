@@ -53,6 +53,7 @@ class _LoginPageState extends State<LoginPage> {
         id: data['id'] as String,
         username: data['username'] as String,
         isModerator: data['is_moderator'] == true,
+        avatarUrl: data['avatar_url'] as String?,
       );
       if (!mounted) return;
       showSnack(context, 'Welcome back, ${data['username']}!');

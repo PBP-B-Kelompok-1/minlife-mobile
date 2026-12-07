@@ -64,6 +64,7 @@ class _ProfilePageState extends State<ProfilePage> {
       id: profile.id,
       username: profile.username,
       isModerator: profile.isModerator,
+      avatarUrl: profile.avatarUrl,
     );
     return profile;
   }

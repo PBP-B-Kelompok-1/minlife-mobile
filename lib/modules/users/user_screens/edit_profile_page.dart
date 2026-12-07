@@ -8,6 +8,7 @@ import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
 import 'package:minlife_mobile/app/ui/base_page.dart';
 
 import '../models/user_models.dart';
+import '../state/session_user.dart';
 import '../user_services/users_api.dart';
 import '../user_ui/ui_helpers.dart';
 import '../user_ui/user_avatar.dart';
@@ -58,6 +59,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     try {
       final profile = await _api.me();
       if (!mounted) return;
+      context.read<SessionUser>().setAvatarUrl(profile.avatarUrl);
       setState(() {
         _profile = profile;
         _loadError = null;
