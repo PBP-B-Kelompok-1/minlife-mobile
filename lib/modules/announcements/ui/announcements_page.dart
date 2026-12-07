@@ -143,6 +143,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
       children: [
         if (access.canCreate)
           FilledButton(
+            style: announcementActionStyle,
             onPressed: _openForm,
             child: const Text('Add Announcement'),
           ),
@@ -210,205 +211,239 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     ),
   );
 
-  Widget _buildPage(
-    AnnouncementCapabilities access,
-    Object? accessError,
-  ) => AnnouncementScaffold(
-    child: RefreshIndicator(
-      onRefresh: _refresh,
-      child: CustomScrollView(
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-            sliver: SliverList.list(
+  Widget _buildPage(AnnouncementCapabilities access, Object? accessError) =>
+      AnnouncementScaffold(
+        child: FutureBuilder<AnnouncementPage>(
+          future: _list,
+          builder: (context, snapshot) {
+            final page = snapshot.connectionState == ConnectionState.done
+                ? snapshot.data
+                : null;
+            return Column(
               children: [
-                const AnnouncementHeading(),
-                const SizedBox(height: 16),
-                if (accessError != null)
-                  AnnouncementError(
-                    accessError,
-                    onRetry: () => setState(() => _access = _loadAccess()),
-                  ),
-                if (accessError == null && _access != null)
-                  _accountActions(access),
-                TextField(
-                  controller: _search,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Search announcements',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: () {
-                        _search.clear();
-                        _reload(page: 1);
-                      },
-                      icon: const Icon(Icons.clear),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: CustomScrollView(
+                      controller: _scroll,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                          sliver: SliverList.list(
+                            children: [
+                              const AnnouncementHeading(),
+                              const SizedBox(height: 14),
+                              if (accessError != null)
+                                AnnouncementError(
+                                  accessError,
+                                  onRetry: () =>
+                                      setState(() => _access = _loadAccess()),
+                                ),
+                              if (accessError == null && _access != null)
+                                _accountActions(access),
+                              _filters(),
+                            ],
+                          ),
+                        ),
+                        _results(access, snapshot),
+                      ],
                     ),
                   ),
-                  onSubmitted: (_) => _reload(page: 1),
-                  onChanged: (_) {
-                    _debounce?.cancel();
-                    _debounce = Timer(
-                      const Duration(milliseconds: 300),
-                      () => _reload(page: 1),
-                    );
-                  },
                 ),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: DropdownButton<AnnouncementSort>(
-                    value: _sort,
-                    items: const [
-                      DropdownMenuItem(
-                        value: AnnouncementSort.newest,
-                        child: Text('Newest first'),
-                      ),
-                      DropdownMenuItem(
-                        value: AnnouncementSort.oldest,
-                        child: Text('Oldest first'),
-                      ),
-                    ],
-                    onChanged: (sort) {
-                      if (sort == null || sort == _sort) return;
-                      _sort = sort;
-                      _reload(page: 1);
-                    },
-                  ),
-                ),
+                if (page != null && (page.hasPrevious || page.hasNext))
+                  _pagination(page),
               ],
-            ),
+            );
+          },
+        ),
+      );
+
+  Widget _filters() => Column(
+    children: [
+      TextField(
+        controller: _search,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: 'Search announcements',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: IconButton(
+            tooltip: 'Clear search',
+            onPressed: () {
+              _search.clear();
+              _reload(page: 1);
+            },
+            icon: const Icon(Icons.clear),
           ),
-          FutureBuilder(
-            future: _list,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const SliverToBoxAdapter(
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snapshot.hasError) {
-                final pageMissing =
-                    _page > 1 &&
-                    snapshot.error is ApiException &&
-                    (snapshot.error as ApiException).statusCode == 404;
-                return SliverToBoxAdapter(
-                  child: AnnouncementError(
-                    snapshot.error,
-                    onRetry: () => _reload(page: pageMissing ? 1 : null),
-                  ),
-                );
-              }
-              final page = snapshot.requireData;
-              if (page.results.isEmpty) {
-                return SliverToBoxAdapter(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        _query.isEmpty
-                            ? 'No announcements yet.'
-                            : 'No matching announcements.',
-                      ),
-                    ),
-                  ),
-                );
-              }
-              return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                sliver: SliverList.builder(
-                  itemCount: page.results.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == page.results.length) return _pagination(page);
-                    final item = page.results[index];
-                    return Padding(
-                      key: ValueKey(item.id),
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: AnnouncementCard(
-                        announcement: item,
-                        onToggle: () => _toggle(item.id),
-                        details: _expandedId == item.id
-                            ? FutureBuilder(
-                                future: _details,
-                                builder: (context, snapshot) {
-                                  if (snapshot.connectionState !=
-                                      ConnectionState.done) {
-                                    return const LinearProgressIndicator();
-                                  }
-                                  if (snapshot.hasError) {
-                                    return AnnouncementError(
-                                      snapshot.error,
-                                      onRetry: () => setState(() {
-                                        _details = widget.repository.detail(
-                                          item.id,
-                                        );
-                                      }),
-                                    );
-                                  }
-                                  final detail = snapshot.requireData;
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      SelectableText(detail.content),
-                                      if (access.canChange || access.canDelete)
-                                        Wrap(
-                                          spacing: 8,
-                                          children: [
-                                            if (access.canChange)
-                                              TextButton(
-                                                onPressed: _deleting
-                                                    ? null
-                                                    : () => _openForm(detail),
-                                                child: const Text('Edit'),
-                                              ),
-                                            if (access.canDelete)
-                                              TextButton(
-                                                onPressed: _deleting
-                                                    ? null
-                                                    : () => _delete(detail),
-                                                child: const Text('Delete'),
-                                              ),
-                                          ],
-                                        ),
-                                    ],
-                                  );
-                                },
-                              )
-                            : null,
-                      ),
-                    );
-                  },
-                ),
-              );
+        ),
+        onSubmitted: (_) => _reload(page: 1),
+        onChanged: (_) {
+          _debounce?.cancel();
+          _debounce = Timer(
+            const Duration(milliseconds: 300),
+            () => _reload(page: 1),
+          );
+        },
+      ),
+      const SizedBox(height: 12),
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 180),
+          child: DropdownButtonFormField<AnnouncementSort>(
+            key: ValueKey(_sort),
+            initialValue: _sort,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Sort by'),
+            items: const [
+              DropdownMenuItem(
+                value: AnnouncementSort.newest,
+                child: Text('Newest first'),
+              ),
+              DropdownMenuItem(
+                value: AnnouncementSort.oldest,
+                child: Text('Oldest first'),
+              ),
+            ],
+            onChanged: (sort) {
+              if (sort == null || sort == _sort) return;
+              _sort = sort;
+              _reload(page: 1);
             },
           ),
-        ],
+        ),
       ),
-    ),
+    ],
   );
 
+  Widget _results(
+    AnnouncementCapabilities access,
+    AsyncSnapshot<AnnouncementPage> snapshot,
+  ) {
+    if (snapshot.connectionState != ConnectionState.done) {
+      return const SliverToBoxAdapter(
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (snapshot.hasError) {
+      final error = snapshot.error;
+      final pageMissing =
+          _page > 1 && error is ApiException && error.statusCode == 404;
+      return SliverToBoxAdapter(
+        child: AnnouncementError(
+          error,
+          onRetry: () => _reload(page: pageMissing ? 1 : null),
+        ),
+      );
+    }
+    final page = snapshot.requireData;
+    if (page.results.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              _query.isEmpty
+                  ? 'No announcements yet.'
+                  : 'No matching announcements.',
+            ),
+          ),
+        ),
+      );
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      sliver: SliverList.builder(
+        itemCount: page.results.length,
+        itemBuilder: (context, index) {
+          final item = page.results[index];
+          return Padding(
+            key: ValueKey(item.id),
+            padding: const EdgeInsets.only(bottom: 14),
+            child: AnnouncementCard(
+              announcement: item,
+              onToggle: () => _toggle(item.id),
+              details: _expandedId == item.id
+                  ? _expandedDetails(item.id, access)
+                  : null,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _expandedDetails(String id, AnnouncementCapabilities access) =>
+      FutureBuilder<Announcement>(
+        future: _details,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LinearProgressIndicator();
+          }
+          if (snapshot.hasError) {
+            return AnnouncementError(
+              snapshot.error,
+              onRetry: () =>
+                  setState(() => _details = widget.repository.detail(id)),
+            );
+          }
+          final detail = snapshot.requireData;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(detail.content),
+              if (access.canChange || access.canDelete)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (access.canChange)
+                      TextButton(
+                        onPressed: _deleting ? null : () => _openForm(detail),
+                        child: const Text('Edit'),
+                      ),
+                    if (access.canDelete)
+                      TextButton(
+                        onPressed: _deleting ? null : () => _delete(detail),
+                        child: const Text('Delete'),
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
+      );
+
   Widget _pagination(AnnouncementPage page) {
-    if (!page.hasPrevious && !page.hasNext) return const SizedBox.shrink();
     final total = (page.count / AnnouncementsRepository.pageSize).ceil();
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          tooltip: 'Previous page',
-          onPressed: page.hasPrevious ? () => _reload(page: _page - 1) : null,
-          icon: const Icon(Icons.chevron_left),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFFE4E7EB))),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 20),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton.outlined(
+              tooltip: 'Previous page',
+              onPressed: page.hasPrevious
+                  ? () => _reload(page: _page - 1)
+                  : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            const SizedBox(width: 12),
+            Flexible(child: Text('Page $_page of $total')),
+            const SizedBox(width: 12),
+            IconButton.outlined(
+              tooltip: 'Next page',
+              onPressed: page.hasNext ? () => _reload(page: _page + 1) : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
         ),
-        Text('Page $_page of $total'),
-        IconButton(
-          tooltip: 'Next page',
-          onPressed: page.hasNext ? () => _reload(page: _page + 1) : null,
-          icon: const Icon(Icons.chevron_right),
-        ),
-      ],
+      ),
     );
   }
 }

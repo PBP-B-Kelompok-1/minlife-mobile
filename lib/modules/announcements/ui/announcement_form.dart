@@ -81,13 +81,14 @@ class _AnnouncementFormState extends State<AnnouncementForm> {
                           style: text.displayLarge?.copyWith(fontSize: 28),
                         ),
                         const SizedBox(height: 20),
+                        Text('Title', style: text.bodyLarge),
+                        const SizedBox(height: 8),
                         TextFormField(
                           controller: _title,
                           enabled: !_saving,
                           textInputAction: TextInputAction.next,
                           maxLength: 255,
                           decoration: const InputDecoration(
-                            labelText: 'Title',
                             hintText: 'Enter a title',
                             counterText: '',
                           ),
@@ -96,17 +97,17 @@ class _AnnouncementFormState extends State<AnnouncementForm> {
                               ? 'Enter a title.'
                               : null,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
+                        Text('Content', style: text.bodyLarge),
+                        const SizedBox(height: 8),
                         TextFormField(
                           controller: _content,
                           enabled: !_saving,
-                          minLines: 8,
-                          maxLines: 15,
+                          minLines: 12,
+                          maxLines: 18,
                           textCapitalization: TextCapitalization.sentences,
                           decoration: const InputDecoration(
-                            labelText: 'Content',
                             hintText: 'Write your update',
-                            alignLabelWithHint: true,
                           ),
                           validator: (value) =>
                               value == null || value.trim().isEmpty
@@ -125,6 +126,7 @@ class _AnnouncementFormState extends State<AnnouncementForm> {
                           ),
                         const SizedBox(height: 20),
                         FilledButton(
+                          style: announcementActionStyle,
                           onPressed: _saving ? null : _save,
                           child: Text(
                             _saving
@@ -136,6 +138,7 @@ class _AnnouncementFormState extends State<AnnouncementForm> {
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton(
+                          style: announcementActionStyle,
                           onPressed: _saving
                               ? null
                               : () => Navigator.of(context).pop(),

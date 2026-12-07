@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/announcements/models/announcement.dart';
 
 const announcementMuted = Color(0xFF626A78);
+const announcementActionStyle = ButtonStyle(
+  minimumSize: WidgetStatePropertyAll(Size(0, 58)),
+  textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 20)),
+);
 
 class AnnouncementScaffold extends StatelessWidget {
   const AnnouncementScaffold({
@@ -19,17 +22,12 @@ class AnnouncementScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BasePage(
-    appBar: BaseAppBar(
-      menuIcon: SvgPicture.asset('assets/announcements/menu.svg'),
-    ),
-    body: ColoredBox(
-      color: form ? AppColors.paperDim : AppColors.paper,
-      child: SizedBox.expand(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: form ? 680 : 760),
-            child: child,
-          ),
+    backgroundColor: form ? AppColors.paperDim : AppColors.paper,
+    body: SizedBox.expand(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: form ? 680 : 760),
+          child: child,
         ),
       ),
     ),

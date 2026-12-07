@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minlife_mobile/app/ui/theme.dart';
 
 class BasePage extends StatelessWidget {
   const BasePage({
@@ -8,16 +11,19 @@ class BasePage extends StatelessWidget {
     this.appBar,
     this.floatingActionButton,
     this.endDrawer,
+    this.backgroundColor,
   });
 
   final PreferredSizeWidget? appBar;
   final Widget body;
   final Widget? floatingActionButton;
   final Widget? endDrawer;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: backgroundColor,
       appBar: appBar ?? const BaseAppBar(),
       body: SafeArea(child: body),
       floatingActionButton: floatingActionButton,
@@ -27,38 +33,60 @@ class BasePage extends StatelessWidget {
 }
 
 class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const BaseAppBar({super.key, this.menuIcon = const Icon(Icons.menu_rounded)});
+  const BaseAppBar({super.key});
 
-  final Widget menuIcon;
+  static const _height = 68.0;
+  static const _inset = 10.0;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(_height + _inset);
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      automaticallyImplyLeading: false,
-      title: RichText(
-        text: TextSpan(
-          style: Theme.of(context).appBarTheme.titleTextStyle,
-          children: [
-            const TextSpan(
-              text: 'minlife',
-              style: TextStyle(fontWeight: FontWeight.bold),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_inset, _inset, _inset, 0),
+          child: AppBar(
+            primary: false,
+            toolbarHeight: _height,
+            automaticallyImplyLeading: false,
+            titleSpacing: 28,
+            actionsPadding: const EdgeInsetsDirectional.only(end: 14),
+            elevation: 3,
+            scrolledUnderElevation: 3,
+            shadowColor: Colors.black45,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radius),
             ),
-            TextSpan(text: ' community'),
-          ],
-        ),
-      ),
-      actions: [
-        Builder(
-          builder: (context) => IconButton(
-            tooltip: 'Open navigation menu',
-            onPressed: () => Scaffold.of(context).openEndDrawer(),
-            icon: menuIcon,
+            title: const Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'minlife',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  TextSpan(text: ' community'),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            actions: [
+              Builder(
+                builder: (context) => IconButton(
+                  tooltip: 'Open navigation menu',
+                  onPressed: () => Scaffold.of(context).openEndDrawer(),
+                  icon: SvgPicture.asset('assets/shared/menu.svg'),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -100,7 +128,7 @@ class BaseDrawer extends StatelessWidget {
                   TextSpan(text: ' community'),
                 ],
               ),
-            )
+            ),
           ),
           for (final item in navItems)
             ListTile(
