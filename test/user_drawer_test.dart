@@ -28,7 +28,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Logged in as nara'), findsOneWidget);
-    final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
+    final drawerAvatar = find.descendant(
+      of: find.byType(Drawer),
+      matching: find.byType(CircleAvatar),
+    );
+    expect(drawerAvatar, findsOneWidget);
+    final avatar = tester.widget<CircleAvatar>(drawerAvatar);
     expect(avatar.backgroundImage, isA<NetworkImage>());
   });
 }
