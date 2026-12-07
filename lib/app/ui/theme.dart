@@ -16,6 +16,12 @@ class AppColors {
 
 class AppTheme {
   static const double radius = 20;
+  static const userListTileTheme = ListTileThemeData(
+    style: ListTileStyle.list,
+    textColor: AppColors.ink,
+    titleTextStyle: TextStyle(color: AppColors.ink),
+    subtitleTextStyle: TextStyle(color: AppColors.tertiary),
+  );
 
   static ThemeData light() {
     const colorScheme = ColorScheme.light(
