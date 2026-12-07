@@ -4,7 +4,7 @@ Pemilik modul **Enzo Susilo (2506584382)**.
 
 Announcements menampilkan pengumuman resmi Minlife Community dari database Django di PWS. Semua pengguna bisa membuka daftar dan detail, mencari berdasarkan judul atau isi, dan mengurutkan hasil berdasarkan tanggal pembuatan. Moderator dengan izin Django yang sesuai bisa membuat, mengubah, dan menghapus pengumuman dari aplikasi Android.
 
-[Desain mobile di Figma](https://www.figma.com/design/ptn4Y1sG1rTsRl7YrGrf7C/Minlife-Mobile?node-id=2026-442) · [Kontrak API Django](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/API.md)
+[Daftar di Figma](https://www.figma.com/design/ptn4Y1sG1rTsRl7YrGrf7C/Minlife-Mobile?node-id=2026-442) · [Snackbar sukses di Figma](https://www.figma.com/design/ptn4Y1sG1rTsRl7YrGrf7C/Minlife-Mobile?node-id=2026-556) · [Kontrak API Django](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/API.md)
 
 ## Struktur modul
 
@@ -16,6 +16,7 @@ Pembagian `data/`, `models/`, dan `ui/` mengikuti pola modul Posts. `ApiClient`,
 | [`models/announcement.dart`](models/announcement.dart) | Mengubah JSON DRF menjadi model pengumuman, hasil halaman, dan izin aksi. |
 | [`data/announcements_repository.dart`](data/announcements_repository.dart) | Mengirim request CRUD melalui `ApiClient`, meneruskan filter, dan mengolah respons. |
 | [`data/announcement_session.dart`](data/announcement_session.dart) | Mengambil sesi Django dari `CookieRequest` dan menyiapkan cookie serta header CSRF. |
+| [`data/announcement_push.dart`](data/announcement_push.dart) | Mendaftarkan FID Android, menyimpan status opt-in per akun, dan memproses pembukaan notifikasi. |
 | [`ui/announcements_page.dart`](ui/announcements_page.dart) | Memuat daftar, detail, dan izin aksi serta mengatur pencarian, pagination, dan konfirmasi hapus. |
 | [`ui/announcement_form.dart`](ui/announcement_form.dart) | Form tambah dan edit dengan validasi, status penyimpanan, dan pesan error. |
 | [`ui/announcement_widgets.dart`](ui/announcement_widgets.dart) | Layout, kartu pengumuman, dan feedback error yang dipakai ulang. |
@@ -27,7 +28,7 @@ Tindakan pengguna → widget → AnnouncementsRepository → ApiClient → Djang
 Respons JSON → model Dart → FutureBuilder → daftar, detail, atau pesan error
 ```
 
-Daftar mengambil lima pengumuman per halaman. Search menunggu 300 ms setelah ketikan terakhir sebelum meminta hasil ke server. Ketika moderator selesai membuat pengumuman, daftar kembali ke halaman pertama dengan urutan terbaru supaya pengumuman baru langsung terlihat. [Tutorial PBP tentang networking](https://pbp-fasilkom-ui.github.io/ganjil-2026/docs/tutorial-8) · [Tutorial PBP tentang form](https://pbp-fasilkom-ui.github.io/ganjil-2026/docs/tutorial-7)
+Daftar mengambil lima pengumuman per halaman. Search menunggu 300 ms setelah ketikan terakhir sebelum meminta hasil ke server. Pengatur halaman tetap terlihat di bawah daftar jika hasilnya lebih dari satu halaman. Setelah moderator membuat pengumuman, daftar kembali ke halaman pertama dengan urutan terbaru dan snackbar menampilkan konfirmasi. [Tutorial PBP tentang networking](https://pbp-fasilkom-ui.github.io/ganjil-2026/docs/tutorial-8) · [Tutorial PBP tentang form](https://pbp-fasilkom-ui.github.io/ganjil-2026/docs/tutorial-7)
 
 | Method dan endpoint | Kegunaan |
 | --- | --- |
@@ -37,6 +38,8 @@ Daftar mengambil lima pengumuman per halaman. Search menunggu 300 ms setelah ket
 | `POST /api/v1/announcements/` | Membuat pengumuman dengan `title` dan `content`. |
 | `PATCH /api/v1/announcements/<id>/` | Menyimpan perubahan judul dan isi. |
 | `DELETE /api/v1/announcements/<id>/` | Menghapus pengumuman dan mengembalikan HTTP 204. |
+| `POST /api/v1/announcements/notifications/subscribe/` | Mendaftarkan FID Android yang mengaktifkan notifikasi. |
+| `POST /api/v1/announcements/notifications/unsubscribe/` | Menghapus langganan FID dari akun yang sedang masuk. |
 
 Di Android, modul mengambil `CookieRequest` bersama dari `Provider` saat modul Users menyediakannya. Pada branch ini, dialog **Sign in** di Announcements bisa dipakai untuk uji mandiri. API Django memeriksa cookie sesi, CSRF, dan izin moderator pada setiap operasi tulis.
 
@@ -55,9 +58,16 @@ flutter run -d chrome
 
 Mode Chrome pada branch ini mendukung daftar dan detail publik. Daftar serta endpoint izin merespons HTTP 200 di PWS. `flutter analyze --no-pub lib/modules/announcements` bersih, lima tes Flutter yang sudah tersedia lulus, dan 26 tes API Announcements lulus pada database uji lokal. CRUD dari aplikasi Android masih perlu diverifikasi di perangkat atau emulator.
 
-## Status notifikasi Firebase
+## Setup notifikasi Firebase di Android
 
-Backend Django sudah memiliki endpoint subscribe dan unsubscribe berbasis Firebase Installation ID (FID). Integrasi Flutter dan penerimaan push Android masih perlu dikerjakan dan diuji. Untuk melanjutkan, daftarkan aplikasi Android pada proyek Firebase yang dipakai Django, pastikan ID aplikasi sesuai, lalu uji dengan dua akun pada lingkungan uji. Akun moderator membuat pengumuman dan akun penerima yang sudah opt-in memeriksa push serta pembukaan detail. [Kontrak notifikasi backend](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/API.md#notifications) · [Panduan Firebase untuk Flutter](https://firebase.google.com/docs/cloud-messaging/flutter/get-started)
+1. Buka proyek Firebase yang dipakai Django Minlife. Di **Project settings → Your apps**, pilih atau daftarkan aplikasi Android dengan package name `com.example.minlife_mobile`, sesuai `applicationId` di Gradle. Jika tim mengganti `applicationId` untuk APK rilis, daftarkan ID rilis itu juga dan gunakan konfigurasi yang cocok.
+2. Unduh `google-services.json` untuk aplikasi Android itu, lalu letakkan di `android/app/google-services.json`. File ini disiapkan lokal atau diinjeksi oleh build Bitrise. Simpan kredensial Firebase Admin di backend Django/PWS.
+3. Jalankan `flutter run` di Android 7+ dengan Google Play services. Login sebagai akun penerima, tekan **Enable Notifications**, lalu izinkan notifikasi saat Android meminta. Tombol muncul untuk pengguna yang login di build Android dengan Firebase yang berhasil diinisialisasi.
+4. Di lingkungan uji yang mengaktifkan `FIREBASE_PUSH_ENABLED`, gunakan akun moderator lain untuk membuat pengumuman. Coba terima push saat app di background, ketuk push untuk membuka detail, lalu ulangi saat app terbuka untuk mengecek snackbar **View**. Tekan **Disable Notifications** dan pastikan pengumuman berikutnya tidak terkirim ke perangkat itu.
+
+Android mengirim Firebase Installation ID (FID) ke endpoint Django yang sudah dipakai web. Django mengirim push setelah pengumuman berhasil disimpan. Android menampilkan push sistem di background, sedangkan aplikasi yang sedang terbuka menampilkan snackbar dengan tombol **View**. Logout dari dialog Announcements menghapus langganan sebelum sesi diakhiri. Setelah modul Users digabungkan, alur logout bersama perlu memanggil pelepasan langganan yang sama sebelum cookie sesi dihapus.
+
+Penerimaan push nyata perlu diverifikasi dengan `google-services.json` milik tim dan dua akun uji. [Kontrak notifikasi backend](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/API.md#notifications) · [Setup Firebase Android](https://firebase.google.com/docs/android/setup) · [Registrasi FID dan penerimaan pesan](https://firebase.google.com/docs/cloud-messaging/flutter/get-started)
 
 ## Penggunaan AI
 
