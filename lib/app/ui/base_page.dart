@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:minlife_mobile/app/ui/theme.dart';
-import 'package:minlife_mobile/modules/users/state/session_user.dart';
-import 'package:minlife_mobile/modules/users/user_ui/user_avatar.dart';
-import 'package:provider/provider.dart';
 
 class BasePage extends StatelessWidget {
   const BasePage({
@@ -22,7 +18,7 @@ class BasePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: appBar ?? BaseAppBar(),
+      appBar: appBar ?? const BaseAppBar(),
       body: SafeArea(child: body),
       floatingActionButton: floatingActionButton,
       endDrawer: endDrawer ?? BaseDrawer(),
@@ -31,9 +27,7 @@ class BasePage extends StatelessWidget {
 }
 
 class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const BaseAppBar({super.key, this.title = 'minlife community'});
-
-  final String title;
+  const BaseAppBar({super.key});
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -42,7 +36,18 @@ class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       automaticallyImplyLeading: false,
-      title: Text(title),
+      title: RichText(
+        text: TextSpan(
+          style: Theme.of(context).appBarTheme.titleTextStyle,
+          children: [
+            const TextSpan(
+              text: 'minlife',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            TextSpan(text: ' community'),
+          ],
+        ),
+      ),
       actions: [
         Builder(
           builder: (context) => IconButton(
@@ -57,7 +62,7 @@ class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class NavItem {
-  const NavItem({required this.label, required this.routeName, this.icon});
+  const NavItem({required this.label, required this.routeName});
 
   final String label;
   final String routeName;
@@ -77,6 +82,8 @@ class BaseDrawer extends StatelessWidget {
       icon: Icons.search,
     ),
   ];
+  // TODO: if logged out: login, register
+  // if logged in: user profile, logged in as <username> label, logout button.
 
   @override
   Widget build(BuildContext context) {
@@ -86,98 +93,28 @@ class BaseDrawer extends StatelessWidget {
     return Drawer(
       child: Column(
         children: [
-          const DrawerHeader(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'minlife community',
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.inkLight,
+          Padding(
+            padding: EdgeInsetsGeometry.fromLTRB(12, 24, 12, 20),
+            child: RichText(
+              text: TextSpan(
+                style: Theme.of(context).appBarTheme.titleTextStyle,
+                children: [
+                  TextSpan(
+                    text: 'minlife',
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                for (final item in BaseDrawer.navItems)
-                  ListTile(
-                    leading: item.icon == null ? null : Icon(item.icon),
-                    title: Text(item.label),
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.goNamed(item.routeName);
-                    },
-                  ),
-              ],
-            ),
-          ),
-          if (session.isLoggedIn)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Card(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: UserAvatar(
-                      url: session.avatarUrl ?? '',
-                      username: session.username ?? '',
-                    ),
-                    title: Text(
-                      'Profile',
-                      style: TextStyle(color: profileTextColor),
-                    ),
-                    subtitle: session.username == null
-                        ? null
-                        : Text(
-                            'Logged in as ${session.username}',
-                            style: TextStyle(color: profileTextColor),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.pushNamed('profile');
-                    },
-                  ),
-                ),
+                  TextSpan(text: ' community'),
+                ],
               ),
             )
-          else
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          context.pushNamed('login');
-                        },
-                        child: const Text('Login'),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        context.pushNamed('register');
-                      },
-                      child: const Text('Register'),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+          for (final item in navItems)
+            ListTile(
+              title: Text(item.label),
+              onTap: () {
+                Navigator.pop(context);
+                context.goNamed(item.routeName);
+              },
             ),
         ],
       ),
