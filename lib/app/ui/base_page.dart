@@ -27,7 +27,9 @@ class BasePage extends StatelessWidget {
 }
 
 class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const BaseAppBar({super.key});
+  const BaseAppBar({super.key, this.menuIcon = const Icon(Icons.menu_rounded)});
+
+  final Widget menuIcon;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -53,7 +55,7 @@ class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
           builder: (context) => IconButton(
             tooltip: 'Open navigation menu',
             onPressed: () => Scaffold.of(context).openEndDrawer(),
-            icon: const Icon(Icons.menu_rounded),
+            icon: menuIcon,
           ),
         ),
       ],
@@ -73,6 +75,7 @@ class BaseDrawer extends StatelessWidget {
 
   static const List<NavItem> navItems = [
     NavItem(label: 'home', routeName: 'home'),
+    NavItem(label: 'announcements', routeName: 'announcements'),
     NavItem(label: 'journal', routeName: 'journal'),
     NavItem(label: 'weekly challenge', routeName: 'challenge'),
   ];
