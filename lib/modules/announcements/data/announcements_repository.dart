@@ -59,4 +59,20 @@ class AnnouncementsRepository {
   Future<void> delete(String id) async {
     await _api.deleteJson(_detailPath(id), headers: sessionHeaders?.call());
   }
+
+  String get origin => _api.baseUri.origin;
+
+  Future<void> subscribe(String installationId) =>
+      _changeSubscription('subscribe', installationId);
+
+  Future<void> unsubscribe(String installationId) =>
+      _changeSubscription('unsubscribe', installationId);
+
+  Future<void> _changeSubscription(String action, String installationId) async {
+    await _api.postJson(
+      '${path}notifications/$action/',
+      headers: sessionHeaders?.call(),
+      body: {'installation_id': installationId},
+    );
+  }
 }

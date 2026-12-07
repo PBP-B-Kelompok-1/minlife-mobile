@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
+import 'package:minlife_mobile/modules/announcements/data/announcement_push.dart';
 import 'package:minlife_mobile/modules/announcements/data/announcement_session.dart';
 import 'package:minlife_mobile/modules/announcements/data/announcements_repository.dart';
 import 'package:minlife_mobile/modules/announcements/models/announcement.dart';
@@ -37,6 +38,8 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   late Future<AnnouncementPage> _list;
   Future<AnnouncementCapabilities>? _access;
   bool _deleting = false;
+  bool _notificationsEnabled = false;
+  bool _changingNotifications = false;
 
   @override
   void initState() {
@@ -47,6 +50,12 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
 
   Future<AnnouncementCapabilities> _loadAccess() async {
     await widget.session?.restore();
+    final accountId = widget.session?.accountId;
+    final push = AnnouncementPush.instance;
+    _notificationsEnabled =
+        accountId != null &&
+        push != null &&
+        await push.isSubscribed(widget.repository, accountId);
     return widget.repository.capabilities();
   }
 
@@ -74,11 +83,52 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   }
 
   Future<void> _signOut() async {
+    if (_changingNotifications) return;
+    setState(() => _changingNotifications = true);
     try {
+      final accountId = widget.session?.accountId;
+      if (accountId != null) {
+        await AnnouncementPush.instance?.disable(widget.repository, accountId);
+        if (mounted) setState(() => _notificationsEnabled = false);
+      }
       await widget.session!.signOut();
       if (mounted) setState(() => _access = _loadAccess());
     } catch (error) {
       if (mounted) _showMessage(announcementErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _changingNotifications = false);
+    }
+  }
+
+  Future<void> _toggleNotifications() async {
+    final push = AnnouncementPush.instance;
+    final accountId = widget.session?.accountId;
+    if (_changingNotifications || push == null || accountId == null) return;
+    final enable = !_notificationsEnabled;
+    setState(() => _changingNotifications = true);
+    try {
+      if (enable) {
+        await push.enable(widget.repository, accountId);
+      } else {
+        await push.disable(widget.repository, accountId);
+      }
+      if (!mounted) return;
+      setState(() => _notificationsEnabled = enable);
+      _showMessage(
+        _notificationsEnabled
+            ? 'Notifications enabled.'
+            : 'Notifications disabled.',
+      );
+    } catch (error) {
+      if (mounted) {
+        _showMessage(switch (error) {
+          AnnouncementPushException(:final message) => message,
+          ApiException(:final message) => message,
+          _ => 'Could not update notifications. Please try again.',
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _changingNotifications = false);
     }
   }
 
@@ -147,13 +197,26 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
             onPressed: _openForm,
             child: const Text('Add Announcement'),
           ),
+        if (session.accountId != null && AnnouncementPush.instance != null) ...[
+          if (access.canCreate) const SizedBox(height: 8),
+          OutlinedButton(
+            style: announcementActionStyle,
+            onPressed: _changingNotifications ? null : _toggleNotifications,
+            child: Text(
+              _notificationsEnabled
+                  ? 'Disable Notifications'
+                  : 'Enable Notifications',
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (!session.loggedIn)
           TextButton(onPressed: _signIn, child: const Text('Sign in')),
         if (session.loggedIn && !widget.sharedAccount)
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
-              onPressed: _signOut,
+              onPressed: _changingNotifications ? null : _signOut,
               child: const Text('Sign out'),
             ),
           ),

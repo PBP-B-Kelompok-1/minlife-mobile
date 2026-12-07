@@ -3,12 +3,14 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 /// Uses the Users module's CookieRequest when the app provides it.
 class AnnouncementSession {
-  const AnnouncementSession(this._request, this._api);
+  AnnouncementSession(this._request, this._api);
 
   final CookieRequest _request;
   final ApiClient _api;
+  String? _accountId;
 
   bool get loggedIn => _request.loggedIn;
+  String? get accountId => loggedIn ? _accountId : null;
 
   Map<String, String> get headers {
     if (!loggedIn) return const {};
@@ -26,7 +28,8 @@ class AnnouncementSession {
     await _request.init();
     if (!loggedIn) return;
     try {
-      await _api.getJson('/api/v1/users/me/', headers: headers);
+      final account = await _api.getJson('/api/v1/users/me/', headers: headers);
+      _accountId = account['id'] as String?;
     } on ApiException catch (error) {
       if (error.statusCode != 403 && error.statusCode != 401) rethrow;
       await _clearLocalSession();
@@ -58,6 +61,7 @@ class AnnouncementSession {
   }
 
   Future<void> _clearLocalSession() async {
+    _accountId = null;
     _request.loggedIn = false;
     _request.jsonData = {};
     _request.cookies.clear();
