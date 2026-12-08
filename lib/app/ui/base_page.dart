@@ -116,8 +116,6 @@ class BaseDrawer extends StatelessWidget {
       icon: Icons.search,
     ),
   ];
-  // TODO: if logged out: login, register
-  // if logged in: user profile, logged in as <username> label, logout button.
 
   @override
   Widget build(BuildContext context) {
