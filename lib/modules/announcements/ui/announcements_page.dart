@@ -190,14 +190,17 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (access.canCreate)
-          FilledButton(
-            style: announcementActionStyle,
-            onPressed: _openForm,
-            child: const Text('Add Announcement'),
+        if (access.canCreate) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton(
+              onPressed: _openForm,
+              child: const Text('Add Announcement'),
+            ),
           ),
+          const SizedBox(height: 12),
+        ],
         if (session.accountId != null && AnnouncementPush.instance != null) ...[
-          if (access.canCreate) const SizedBox(height: 8),
           OutlinedButton(
             style: announcementActionStyle,
             onPressed: _changingNotifications ? null : _toggleNotifications,
