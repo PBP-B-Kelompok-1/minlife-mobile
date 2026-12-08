@@ -10,14 +10,14 @@ class PostCard extends StatelessWidget {
     super.key,
     required this.post,
     this.onTap,
-    this.onDelete,
+    required this.onDelete,
     this.onChanged,
     this.isTappable = true,
   });
 
   final Post post;
   final VoidCallback? onTap;
-  final VoidCallback? onDelete;
+  final Future<void> Function() onDelete;
   final VoidCallback? onChanged;
   final bool isTappable;
 
@@ -42,8 +42,7 @@ class PostCard extends StatelessWidget {
               Row(
                 children: [
                   GestureDetector(
-                    onTap: () => 
-                    context.pushNamed(
+                    onTap: () => context.pushNamed(
                       'user-profile',
                       pathParameters: {'userId': post.userId},
                     ),
@@ -198,11 +197,12 @@ class PostCard extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      if (onDelete != null) {
-        onDelete!();
-      } else {
+      try {
+        await onDelete();
+      } catch (error) {
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Post deletion is not supported yet!')),
+          SnackBar(content: Text('Could not delete post: $error')),
         );
       }
     }

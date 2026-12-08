@@ -49,7 +49,11 @@ GoRouter _testRouter({required bool isTappable}) => GoRouter(
       name: 'post-detail',
       path: '/posts/:postId',
       builder: (context, state) => Scaffold(
-        body: PostCard(post: _post, isTappable: isTappable),
+        body: PostCard(
+          post: _post,
+          isTappable: isTappable,
+          onDelete: () async {},
+        ),
       ),
     ),
     GoRoute(
