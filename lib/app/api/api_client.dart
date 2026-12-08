@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
+
+import 'package:minlife_mobile/app/config.dart';
 
 /// HTTP client untuk dipakai semua modul.
 ///
@@ -37,7 +38,7 @@ class ApiClient {
 
   static const _defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://clement-kevin-minlifecommunity.pws.cs.ui.ac.id',
+    defaultValue: kBaseUrl,
   );
 
   final http.Client _client;
