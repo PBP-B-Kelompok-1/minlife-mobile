@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/modules/announcements/data/announcement_push.dart';
 import 'package:minlife_mobile/modules/announcements/data/announcements_repository.dart';
@@ -10,12 +11,15 @@ class AnnouncementSession {
   final CookieRequest _request;
   final ApiClient _api;
   String? _accountId;
+  String? _webCsrfToken;
 
   bool get loggedIn => _request.loggedIn;
   String? get accountId => loggedIn ? _accountId : null;
+  bool get canLoadCapabilities => !kIsWeb || _webCsrfToken != null;
 
   Map<String, String> get headers {
     if (!loggedIn) return const {};
+    if (kIsWeb) return {'X-CSRFToken': ?_webCsrfToken};
     final cookie = _request.headers['cookie'];
     final csrf = _request.cookies['csrftoken']?.value;
     return {
@@ -28,11 +32,26 @@ class AnnouncementSession {
 
   Future<void> restore() async {
     await _request.init();
-    if (!loggedIn) return;
+    if (!kIsWeb && !loggedIn) return;
     try {
-      final account = await _api.getJson('/api/v1/users/me/', headers: headers);
+      final account = await _api.getJson(
+        kIsWeb
+            ? '${AnnouncementsRepository.path}web-session/'
+            : '/api/v1/users/me/',
+        headers: kIsWeb ? null : headers,
+      );
       _accountId = account['id'] as String?;
+      if (kIsWeb) {
+        _webCsrfToken = account['csrf_token'] as String?;
+        _request.loggedIn = _accountId != null;
+      }
     } on ApiException catch (error) {
+      if (kIsWeb && error.statusCode == 404) {
+        // A backend without the web session endpoint still supports public reads.
+        _accountId = null;
+        _webCsrfToken = null;
+        return;
+      }
       if (error.statusCode != 403 && error.statusCode != 401) rethrow;
       await _clearLocalSession();
     }
@@ -74,6 +93,7 @@ class AnnouncementSession {
 
   Future<void> _clearLocalSession() async {
     _accountId = null;
+    _webCsrfToken = null;
     _request.loggedIn = false;
     _request.jsonData = {};
     _request.cookies.clear();

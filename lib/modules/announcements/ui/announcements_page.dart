@@ -49,13 +49,17 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   }
 
   Future<AnnouncementCapabilities> _loadAccess() async {
-    await widget.session?.restore();
-    final accountId = widget.session?.accountId;
+    final session = widget.session;
+    await session?.restore();
+    final accountId = session?.accountId;
     final push = AnnouncementPush.instance;
     _notificationsEnabled =
         accountId != null &&
         push != null &&
         await push.isSubscribed(widget.repository, accountId);
+    if (session?.canLoadCapabilities == false) {
+      return const AnnouncementCapabilities();
+    }
     return widget.repository.capabilities();
   }
 

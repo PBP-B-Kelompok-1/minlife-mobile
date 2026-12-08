@@ -2,7 +2,7 @@
 
 Pemilik modul **Enzo Susilo (2506584382)**.
 
-Announcements menampilkan pengumuman resmi Minlife Community dari database Django di PWS. Semua pengguna bisa membuka daftar dan detail, mencari berdasarkan judul atau isi, dan mengurutkan hasil berdasarkan tanggal pembuatan. Moderator dengan izin Django yang sesuai bisa membuat, mengubah, dan menghapus pengumuman dari aplikasi Android.
+Announcements menampilkan pengumuman resmi Minlife Community dari database Django. Semua pengguna bisa membuka daftar dan detail, mencari berdasarkan judul atau isi, dan mengurutkan hasil berdasarkan tanggal pembuatan. Moderator dengan izin Django yang sesuai bisa membuat, mengubah, dan menghapus pengumuman di Android dan di Flutter Web dengan backend yang mendukung sesi browser.
 
 [Daftar di Figma](https://www.figma.com/design/ptn4Y1sG1rTsRl7YrGrf7C/Minlife-Mobile?node-id=2026-442) · [Snackbar sukses di Figma](https://www.figma.com/design/ptn4Y1sG1rTsRl7YrGrf7C/Minlife-Mobile?node-id=2026-556) · [Kontrak API Django](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/API.md)
 
@@ -12,7 +12,7 @@ Pembagian `data/`, `models/`, dan `ui/` mengikuti pola modul Posts. `ApiClient`,
 
 | File | Tanggung jawab |
 | --- | --- |
-| [`routes.dart`](routes.dart) | Mendaftarkan `/announcements` dan `/announcements/:id`, serta memilih sesi pengguna untuk Android. |
+| [`routes.dart`](routes.dart) | Mendaftarkan `/announcements` dan `/announcements/:id`, serta memakai sesi Users pada Android dan Web. |
 | [`models/announcement.dart`](models/announcement.dart) | Mengubah JSON DRF menjadi model pengumuman, hasil halaman, dan izin aksi. |
 | [`data/announcements_repository.dart`](data/announcements_repository.dart) | Mengirim request CRUD melalui `ApiClient`, meneruskan filter, dan mengolah respons. |
 | [`data/announcement_session.dart`](data/announcement_session.dart) | Mengambil sesi Django dari `CookieRequest` dan menyiapkan cookie serta header CSRF. |
@@ -35,6 +35,7 @@ Daftar mengambil lima pengumuman per halaman. Search menunggu 300 ms setelah ket
 | `GET /api/v1/announcements/` | Daftar publik dengan `q`, `sort`, `page`, dan `page_size`. |
 | `GET /api/v1/announcements/<id>/` | Detail publik berdasarkan UUID. |
 | `GET /api/v1/announcements/capabilities/` | Mengambil izin `can_create`, `can_change`, dan `can_delete` untuk mengatur tombol. |
+| `GET /api/v1/announcements/web-session/` | Mengambil ID akun dan token CSRF untuk sesi browser yang sudah login. |
 | `POST /api/v1/announcements/` | Membuat pengumuman dengan `title` dan `content`. |
 | `PATCH /api/v1/announcements/<id>/` | Menyimpan perubahan judul dan isi. |
 | `DELETE /api/v1/announcements/<id>/` | Menghapus pengumuman dan mengembalikan HTTP 204. |
@@ -53,10 +54,30 @@ flutter run -d chrome
 ```
 
 1. Buka **menu → announcements**. Coba cari kata yang ada dan kata yang menghasilkan daftar kosong. Ubah urutan, buka satu kartu, tekan **Show less**, lalu uji tombol halaman berikutnya dan sebelumnya.
-2. Untuk CRUD, jalankan aplikasi di perangkat atau emulator Android dengan `flutter run`, lalu masuk menggunakan akun moderator di lingkungan uji. Periksa bahwa judul atau isi kosong ditolak. Buat pengumuman uji, cek bahwa ia muncul juga di situs Django, edit, lalu hapus melalui dialog konfirmasi.
+2. Untuk CRUD, jalankan aplikasi di perangkat atau emulator Android dengan `flutter run`, atau ikuti panduan Chrome lokal di bawah. Masuk menggunakan akun moderator di lingkungan uji. Periksa bahwa judul atau isi kosong ditolak. Buat pengumuman uji, cek bahwa ia muncul juga di situs Django, edit, lalu hapus melalui dialog konfirmasi.
 3. Ulangi sebagai akun biasa. Daftar dan detail tetap bisa dibuka. Tombol tambah, edit, dan hapus mengikuti izin yang dikembalikan server.
 
-Mode Chrome mendukung daftar dan detail publik. Daftar serta endpoint izin merespons HTTP 200 di PWS. Jalankan `flutter analyze` dan `flutter test` untuk memeriksa Flutter, termasuk urutan pelepasan langganan sebelum logout. Sebanyak 26 tes API Announcements sebelumnya lulus pada database uji Django. CRUD dari aplikasi Android masih perlu diverifikasi di perangkat atau emulator.
+Daftar serta endpoint izin merespons HTTP 200 di PWS. Jalankan `flutter analyze` dan `flutter test` untuk memeriksa Flutter, termasuk urutan pelepasan langganan sebelum logout. CRUD dari aplikasi Android masih perlu diverifikasi di perangkat atau emulator.
+
+### Tes CRUD di Chrome dengan Django lokal
+
+Jalankan dari repo Django yang sudah memasang dependensi dan punya akun moderator untuk pengujian.
+
+```powershell
+$env:PRODUCTION = 'FALSE'
+$env:FIREBASE_PUSH_ENABLED = 'FALSE'
+$env:FLUTTER_PREVIEW_ORIGIN = 'http://localhost:8766'
+python manage.py migrate
+python manage.py runserver localhost:8000
+```
+
+Jalankan dari repo Flutter dan gunakan origin yang sama dengan konfigurasi Django.
+
+```powershell
+flutter run -d chrome --web-port=8766 --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+Login melalui modul Users, lalu buka Announcements. Tombol mengikuti izin dari Django. Uji Chrome dengan database lokal mencakup daftar publik serta tambah, edit, dan hapus sebagai moderator. Jika backend belum menyediakan endpoint `web-session/`, preview tetap menyediakan daftar dan detail publik. [Kontrak sesi Web di Django](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/API.md)
 
 ## Setup notifikasi Firebase di Android
 
@@ -75,7 +96,7 @@ Enzo menggunakan OpenAI Codex untuk membaca brief dan Figma, memeriksa kontrak A
 
 ### Keterbatasan dan koreksi
 
-- **Cakupan preview Chrome.** Panduan awal dari Codex belum menjelaskan bahwa Announcements di Chrome hanya menyediakan daftar dan detail publik. Enzo mencoba login sebagai superuser dan melaporkan bahwa tombol **Add Announcement** tetap tidak muncul. Pemeriksaan route `kIsWeb` mengonfirmasi penyebabnya. Panduan kemudian diperjelas agar uji CRUD moderator dilakukan di Android.
+- **Cakupan preview Chrome.** Panduan awal dari Codex belum menjelaskan bahwa Announcements di Chrome saat itu hanya menyediakan daftar dan detail publik. Enzo mencoba login sebagai superuser dan melaporkan bahwa tombol **Add Announcement** tetap tidak muncul. Pemeriksaan route `kIsWeb` mengonfirmasi penyebabnya. Sesi browser kemudian disambungkan ke Django dan CRUD diperiksa ulang di Chrome dengan database lokal.
 - **Logout setelah integrasi Users.** Implementasi awal melepas langganan push dari tombol sign-out mandiri Announcements. Setelah modul Users digabung, pemeriksaan alur Profile menemukan bahwa logout bersama melewati langkah tersebut. Codex membantu menghubungkan pelepasan langganan sebelum cookie sesi dihapus. Dua tes regresi memeriksa urutan request dan memastikan sesi masih tersedia untuk mencoba lagi jika pelepasan gagal.
 - **Batas pemeriksaan Firebase.** Enzo mendaftarkan package Android baru di Firebase dan memasang `google-services.json`. Gradle kemudian diperiksa untuk memastikan konfigurasi yang terpilih cocok dengan package baru. Hasil Gradle membuktikan pemrosesan konfigurasi saat build. Penerimaan push, pembukaan detail dari push, dan CRUD moderator masih perlu dibuktikan dengan tes di perangkat.
 
