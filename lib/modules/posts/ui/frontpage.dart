@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minlife_mobile/app/config.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
@@ -166,8 +167,7 @@ class RandomQuote extends StatefulWidget {
   // yeah i wont make a factory for this, we only use this endpoint once
   static const String _quotesEndpoint = String.fromEnvironment(
     'API_QUOTES_URL',
-    defaultValue:
-        'https://jovan-finesta-minimalist-quotes-api.pws.cs.ui.ac.id/',
+    defaultValue: quotesApiUrl,
   );
 
   @override
