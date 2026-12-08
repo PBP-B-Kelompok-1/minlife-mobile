@@ -10,11 +10,13 @@ class PostCard extends StatelessWidget {
     required this.post,
     this.onTap,
     this.onDelete,
+    this.onChanged,
   });
 
   final Post post;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -144,10 +146,11 @@ class PostCard extends StatelessWidget {
 
   Future<void> _handleAction(BuildContext context, _PostAction action) async {
     if (action == _PostAction.update) {
-      context.pushNamed(
+      final updated = await context.pushNamed<bool>(
         'post-edit',
         pathParameters: {'postId': post.id},
       );
+      if (updated == true) onChanged?.call();
       return;
     }
 

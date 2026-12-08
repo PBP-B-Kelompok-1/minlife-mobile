@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import 'package:minlife_mobile/app/config.dart';
@@ -32,12 +34,22 @@ class ApiClient {
   ApiClient({
     http.Client? client,
     Uri? baseUri,
+    this._defaultHeaders,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client(),
+  }) : _client = client ?? _createClient(),
        baseUri = baseUri ?? Uri.parse(_defaultBaseUrl);
+
+  static http.Client _createClient() {
+    final client = http.Client();
+    if (kIsWeb) {
+      (client as dynamic).withCredentials = true;
+    }
+    return client;
+  }
 
   static const _defaultBaseUrl = kBaseUrl;
   final http.Client _client;
+  final Map<String, String>? _defaultHeaders;
   final Uri baseUri;
   final Duration timeout;
 
@@ -155,6 +167,7 @@ class ApiClient {
 
   Map<String, String> _headers(Map<String, String>? additionalHeaders) => {
     'Accept': 'application/json',
+    ...?_defaultHeaders,
     ...?additionalHeaders,
   };
 

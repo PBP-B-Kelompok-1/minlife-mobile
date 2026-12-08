@@ -50,11 +50,13 @@ class MinlifeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<CookieRequest>(create: (_) => CookieRequest()),
         Provider<ApiClient>(
-          create: (_) => ApiClient(),
+          create: (context) => ApiClient(
+            defaultHeaders: context.read<CookieRequest>().headers,
+          ),
           dispose: (_, client) => client.close(),
         ),
-        Provider<CookieRequest>(create: (_) => CookieRequest()),
         ChangeNotifierProvider<SessionUser>(create: (_) => SessionUser()),
       ],
       child: MaterialApp.router(
