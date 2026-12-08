@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/comment.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_text_toolbar.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
 import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
+import 'package:minlife_mobile/modules/users/user_ui/user_avatar.dart';
 
 class CommentComposer extends StatefulWidget {
   const CommentComposer({
@@ -151,62 +153,85 @@ class _CommentCardState extends State<CommentCard> {
   @override
   Widget build(BuildContext context) {
     final comment = widget.comment;
+    final userId = comment.userId;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              spacing: 8.0,
               children: [
-                PostAvatar(
-                  name: comment.username,
-                  radius: widget.isReply ? 18 : 22,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    InkWell(
+                      onTap: userId == null
+                          ? null
+                          : () => context.pushNamed(
+                              'user-profile',
+                              pathParameters: {'userId': userId},
+                            ),
+                      borderRadius: BorderRadius.circular(AppTheme.radius),
+                      child: UserAvatar(
+                        url: comment.avatarUrl ?? '',
+                        username: comment.username,
+                        radius: widget.isReply ? 18 : 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            comment.username,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(color: AppColors.tertiary),
+                          Row(
+                            children: [
+                              GestureDetector(
+                                onTap: userId == null
+                                    ? null
+                                    : () => context.pushNamed(
+                                        'user-profile',
+                                        pathParameters: {'userId': userId},
+                                      ),
+                                child: Text(
+                                  comment.username,
+                                  style: Theme.of(context).textTheme.bodyLarge
+                                      ?.copyWith(color: AppColors.tertiary),
+                                ),
+                              ),
+                              const Spacer(),
+                              IconButton(
+                                onPressed: () {},
+                                icon: const Icon(Icons.more_vert_rounded),
+                              ),
+                            ],
                           ),
-                          const Spacer(),
-                          IconButton(
-                            onPressed: () {},
-                            icon: const Icon(Icons.more_vert_rounded),
-                          ),
+                          RichContent(html: comment.content),
                         ],
                       ),
-                      RichContent(html: comment.content),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          VoteControl(count: comment.voteCount),
-                          TextButton.icon(
-                            onPressed: () async {
-                              if (!_replying && !await requireLogin(context)) {
-                                return;
-                              }
-                              if (mounted) {
-                                setState(() => _replying = !_replying);
-                              }
-                            },
-                            icon: const Icon(Icons.reply_rounded, size: 18),
-                            label: const Text('Reply'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+                Row(
+                  children: [
+                    VoteControl(count: comment.voteCount),
+                    TextButton.icon(
+                      onPressed: () async {
+                        if (!_replying && !await requireLogin(context)) {
+                          return;
+                        }
+                        if (mounted) {
+                          setState(() => _replying = !_replying);
+                        }
+                      },
+                      icon: const Icon(Icons.reply_rounded, size: 18),
+                      label: const Text('Reply'),
+                    ),
+                  ],
+                ),
+              ]
+            )
           ),
         ),
         if (_replying)

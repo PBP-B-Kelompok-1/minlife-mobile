@@ -93,7 +93,11 @@ class _PostDetailPageState extends State<PostDetailPage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                PostCard(post: detail.post, onChanged: _reload),
+                PostCard(
+                  post: detail.post,
+                  onChanged: _reload,
+                  isTappable: false,
+                ),
                 const SizedBox(height: 28),
                 Text(
                   'Comments',
