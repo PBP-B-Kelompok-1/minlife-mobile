@@ -21,6 +21,21 @@ void main() {
     expect(html, contains('<p>'));
   });
 
+  test('round-trips headings, italic text, and lists through HTML', () {
+    final document = quillDocumentFromHtml(
+      '<h1>A heading</h1>'
+      '<p><em>Italic text</em></p>'
+      '<ol><li>A list item</li></ol>',
+    );
+
+    final html = quillDocumentToHtml(document);
+
+    expect(html, contains('<h2>A heading</h2>'));
+    expect(html, contains('<em>Italic text</em>'));
+    expect(html, contains('<ol><li>A list item</li></ol>'));
+    expect(html, isNot(contains('<h1>')));
+  });
+
   test(
     'loads posts from the deployed API path and normalizes media URLs',
     () async {
@@ -166,18 +181,15 @@ void main() {
       tagIds: ['tag-id'],
     );
 
-    expect(
-      requests.map((request) => request.url.path),
-      ['/api/v1/posts/create', '/api/v1/posts/post-id/update'],
-    );
-    expect(
-      jsonDecode(requests.first.body),
-      {
-        'title': 'A new post',
-        'content': '<p>Hello</p>',
-        'tags': ['tag-id'],
-      },
-    );
+    expect(requests.map((request) => request.url.path), [
+      '/api/v1/posts/create',
+      '/api/v1/posts/post-id/update',
+    ]);
+    expect(jsonDecode(requests.first.body), {
+      'title': 'A new post',
+      'content': '<p>Hello</p>',
+      'tags': ['tag-id'],
+    });
     expect(requests.every((request) => request.method == 'POST'), isTrue);
   });
 
@@ -212,13 +224,10 @@ void main() {
         'https://api.example.test/api/v1/posts/post-id/comments/create',
       ),
     );
-    expect(
-      jsonDecode(sentRequest.body),
-      {
-        'content': '<p>A reply</p>',
-        'replies_to_comment': 'parent-id',
-      },
-    );
+    expect(jsonDecode(sentRequest.body), {
+      'content': '<p>A reply</p>',
+      'replies_to_comment': 'parent-id',
+    });
   });
 
   test('includes default session headers on API requests', () async {

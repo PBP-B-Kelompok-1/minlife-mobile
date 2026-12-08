@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart' as flutter_html;
 import 'package:flutter_quill/flutter_quill.dart';
+import 'package:flutter_quill_delta_from_html/flutter_quill_delta_from_html.dart';
 import 'package:vsc_quill_delta_to_html/vsc_quill_delta_to_html.dart';
 
 class RichContent extends StatelessWidget {
@@ -21,5 +22,15 @@ class RichContent extends StatelessWidget {
   );
 }
 
-String quillDocumentToHtml(Document document) =>
-    QuillDeltaToHtmlConverter(document.toDelta().toJson()).convert();
+Document quillDocumentFromHtml(String html) =>
+    Document.fromJson(HtmlToDelta().convert(html).toJson());
+
+String quillDocumentToHtml(Document document) => QuillDeltaToHtmlConverter(
+  document.toDelta().toJson(),
+  ConverterOptions(
+    converterOptions: OpConverterOptions(
+      customTag: (format, op) =>
+          format == 'header' && op.attributes.header == 1 ? 'h2' : null,
+    ),
+  ),
+).convert();

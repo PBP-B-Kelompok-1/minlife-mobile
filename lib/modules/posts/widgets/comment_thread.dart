@@ -5,6 +5,7 @@ import 'package:minlife_mobile/modules/posts/models/comment.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_text_toolbar.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
+import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
 
 class CommentComposer extends StatefulWidget {
   const CommentComposer({
@@ -188,8 +189,14 @@ class _CommentCardState extends State<CommentCard> {
                         children: [
                           VoteControl(count: comment.voteCount),
                           TextButton.icon(
-                            onPressed: () =>
-                                setState(() => _replying = !_replying),
+                            onPressed: () async {
+                              if (!_replying && !await requireLogin(context)) {
+                                return;
+                              }
+                              if (mounted) {
+                                setState(() => _replying = !_replying);
+                              }
+                            },
                             icon: const Icon(Icons.reply_rounded, size: 18),
                             label: const Text('Reply'),
                           ),
