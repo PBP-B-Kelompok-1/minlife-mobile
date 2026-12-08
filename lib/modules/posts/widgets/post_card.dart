@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
+import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
 
 class PostCard extends StatelessWidget {
   const PostCard({
@@ -71,13 +72,17 @@ class PostCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.delete_outline_rounded,
-                              color: Theme.of(context).colorScheme.error,
+                              color: post.canDelete
+                                  ? Theme.of(context).colorScheme.error
+                                  : null,
                             ),
                             const SizedBox(width: 12),
                             Text(
                               'Delete',
                               style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
+                                color: post.canDelete
+                                    ? Theme.of(context).colorScheme.error
+                                    : null,
                               ),
                             ),
                           ],
@@ -108,7 +113,7 @@ class PostCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(post.content, style: textTheme.bodyMedium),
+              RichContent(html: post.content),
               const SizedBox(height: 10),
               Row(
                 children: [

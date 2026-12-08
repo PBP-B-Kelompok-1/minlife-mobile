@@ -17,6 +17,12 @@ class AppColors {
 class AppTheme {
   static const double radius = 20;
   static const String globalFontFamily = 'Quicksand';
+  static const ListTileThemeData userListTileTheme = ListTileThemeData(
+    style: ListTileStyle.list,
+    textColor: AppColors.ink,
+    titleTextStyle: TextStyle(color: AppColors.ink),
+    subtitleTextStyle: TextStyle(color: AppColors.tertiary),
+  );
 
   static ThemeData light() {
     const colorScheme = ColorScheme.light(
@@ -170,7 +176,8 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.paper,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: 4,
+        shadowColor: Color(0x40000000),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
         ),
