@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
@@ -187,30 +188,58 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   Widget _accountActions(AnnouncementCapabilities access) {
     final session = widget.session;
     if (session == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (access.canCreate) ...[
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilledButton(
-              onPressed: _openForm,
-              child: const Text('Add Announcement'),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (session.accountId != null && AnnouncementPush.instance != null) ...[
-          OutlinedButton(
-            style: announcementActionStyle,
-            onPressed: _changingNotifications ? null : _toggleNotifications,
+    final pushAvailable = AnnouncementPush.instance != null;
+    final showNotifications =
+        session.accountId != null && (pushAvailable || kIsWeb);
+    final actionStyle = announcementActionStyle.copyWith(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 59)),
+      visualDensity: VisualDensity.standard,
+    );
+    final notificationButton = showNotifications
+        ? OutlinedButton(
+            style: actionStyle,
+            onPressed: pushAvailable && !_changingNotifications
+                ? _toggleNotifications
+                : null,
             child: Text(
               _notificationsEnabled
                   ? 'Disable Notifications'
                   : 'Enable Notifications',
             ),
+          )
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (access.canCreate || notificationButton != null) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (access.canCreate)
+                    FilledButton(
+                      style: actionStyle,
+                      onPressed: _openForm,
+                      child: const Text('Add Announcement'),
+                    ),
+                  if (access.canCreate && notificationButton != null)
+                    const SizedBox(height: 11),
+                  if (notificationButton != null)
+                    pushAvailable
+                        ? notificationButton
+                        : Tooltip(
+                            message:
+                                'Push notifications are available on Android.',
+                            child: notificationButton,
+                          ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
         ],
         if (!session.loggedIn)
           TextButton(onPressed: _signIn, child: const Text('Sign in')),
