@@ -178,12 +178,20 @@ class BaseDrawer extends StatelessWidget {
                         child: const Text('Login'),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        context.pushNamed('register');
-                      },
-                      child: const Text('Register'),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          context.pushNamed('register');
+                        },
+                        child: const Text('Register'),
+                      ),
                     ),
                   ],
                 ),
