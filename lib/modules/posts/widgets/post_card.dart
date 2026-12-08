@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
+import 'package:minlife_mobile/modules/users/user_ui/user_avatar.dart';
 
 class PostCard extends StatelessWidget {
   const PostCard({
@@ -11,24 +12,27 @@ class PostCard extends StatelessWidget {
     this.onTap,
     this.onDelete,
     this.onChanged,
+    this.isTappable = true,
   });
 
   final Post post;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
   final VoidCallback? onChanged;
+  final bool isTappable;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Card(
       child: InkWell(
-        onTap:
-            onTap ??
-            () => context.pushNamed(
-              'post-detail',
-              pathParameters: {'postId': post.id},
-            ),
+        onTap: isTappable
+            ? onTap ??
+                  () => context.pushNamed(
+                    'post-detail',
+                    pathParameters: {'postId': post.id},
+                  )
+            : null,
         borderRadius: BorderRadius.circular(AppTheme.radius),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
@@ -37,12 +41,28 @@ class PostCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  PostAvatar(name: post.username, radius: 14),
-                  const SizedBox(width: 10),
-                  Text(
-                    post.username,
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: AppColors.tertiary,
+                  GestureDetector(
+                    onTap: () => 
+                    context.pushNamed(
+                      'user-profile',
+                      pathParameters: {'userId': post.userId},
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        UserAvatar(
+                          url: post.avatarUrl ?? '',
+                          username: post.username,
+                          radius: 14,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          post.username,
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: AppColors.tertiary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const Spacer(),
