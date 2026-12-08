@@ -12,6 +12,9 @@ class PostsApiService {
   Future<Map<String, dynamic>> fetchPosts() =>
       _apiClient.getJson('/api/v1/posts/');
 
+  Future<Map<String, dynamic>> fetchPost(String postId) =>
+      _apiClient.getJson('/api/v1/posts/$postId');
+
   /// Casts an upvote (`1`) or downvote (`-1`) for a post.
   Future<Map<String, dynamic>> votePost(String postId, int voteValue) {
     if (voteValue != 1 && voteValue != -1) {

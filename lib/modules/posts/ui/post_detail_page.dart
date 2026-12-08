@@ -1,77 +1,118 @@
 import 'package:flutter/material.dart';
+import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
+import 'package:minlife_mobile/modules/posts/data/comments_api_service.dart';
+import 'package:minlife_mobile/modules/posts/data/comments_repository.dart';
+import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
+import 'package:minlife_mobile/modules/posts/data/posts_repository.dart';
+import 'package:minlife_mobile/modules/posts/models/comment.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/comment_thread.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 
-class PostDetailPage extends StatelessWidget {
+class PostDetailPage extends StatefulWidget {
   const PostDetailPage({super.key, required this.postId});
 
   final String postId;
 
-  static final _post = Post(
-    id: '7410c0cf-c8d9-47b8-aabc-1d9a6d6cfa10',
-    userId: '21a2c2bd-92d6-4326-ae2c-989e54cc7d8a',
-    username: 'nara',
-    avatarUrl: null,
-    title: 'Finding room to breathe',
-    content: 'I cleared one small shelf today. It is surprising how much calmer a room can feel when there is space for the things I use every day. I want to keep that feeling in the rest of my home, one small corner at a time.',
-    tags: const [
-      PostTag(id: '41835bd8-7cb3-42f8-afdf-12fa55f8830f', title: 'minimalism'),
-      PostTag(id: '84b1f7a2-5581-4c1d-9b32-2f0d47984142', title: 'home'),
-    ],
-    voteCount: 24,
-    userVoteValue: 0,
-    commentCount: 6,
-    challengeImageUrl: null,
-    createdAt: DateTime.utc(2026, 12, 4),
-    updatedAt: null,
-    canUpdate: false,
-    canDelete: false,
-  );
+  @override
+  State<PostDetailPage> createState() => _PostDetailPageState();
+}
 
-  static const _comments = <PostComment>[
-    PostComment(
-      author: 'dimas',
-      content: 'This is such a good reminder. Small spaces are a lovely place to start.',
-      voteCount: 8,
-      replies: [
-        PostComment(
-          author: 'nara',
-          content:
-              'Exactly! It made the next step feel much less overwhelming.',
-          voteCount: 3,
-        ),
-      ],
-    ),
-    PostComment(
-      author: 'salsa',
-      content: 'I did the same with my desk last weekend. It has made working from home feel much calmer.',
-      voteCount: 5,
-    ),
-  ];
+class _PostDetailPageState extends State<PostDetailPage> {
+  late final ApiClient _apiClient;
+  late final PostsRepository _postsRepository;
+  late final CommentsRepository _commentsRepository;
+  late Future<_PostDetail> _detailFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _apiClient = ApiClient();
+    _postsRepository = PostsRepository(PostsApiService(_apiClient), _apiClient);
+    _commentsRepository = CommentsRepository(
+      CommentsApiService(_apiClient),
+      _apiClient,
+    );
+    _detailFuture = _loadDetail();
+  }
+
+  @override
+  void dispose() {
+    _apiClient.close();
+    super.dispose();
+  }
+
+  Future<_PostDetail> _loadDetail() async {
+    final postFuture = _postsRepository.getPost(widget.postId);
+    final commentsFuture = _commentsRepository.getComments(widget.postId);
+    return _PostDetail(post: await postFuture, comments: await commentsFuture);
+  }
+
+  void _reload() => setState(() => _detailFuture = _loadDetail());
 
   @override
   Widget build(BuildContext context) => BasePage(
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 800),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
-            PostCard(post: _post),
-            const SizedBox(height: 28),
-            Text('Comments', style: Theme.of(context).textTheme.displaySmall),
-            const SizedBox(height: 16),
-            const CommentComposer(),
-            const SizedBox(height: 20),
-            for (final comment in _comments) ...[
-              CommentCard(comment: comment),
-              const SizedBox(height: 16),
-            ],
-          ],
+        child: FutureBuilder<_PostDetail>(
+          future: _detailFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError || snapshot.data == null) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Could not load this post.'),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _reload,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final detail = snapshot.data!;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              children: [
+                PostCard(post: detail.post),
+                const SizedBox(height: 28),
+                Text(
+                  'Comments',
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
+                const SizedBox(height: 16),
+                const CommentComposer(),
+                const SizedBox(height: 20),
+                if (detail.comments.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: Text('No comments yet.')),
+                  ),
+                for (final comment in detail.comments) ...[
+                  CommentCard(comment: comment),
+                  const SizedBox(height: 16),
+                ],
+              ],
+            );
+          },
         ),
       ),
     ),
   );
+}
+
+class _PostDetail {
+  const _PostDetail({required this.post, required this.comments});
+
+  final Post post;
+  final List<Comment> comments;
 }

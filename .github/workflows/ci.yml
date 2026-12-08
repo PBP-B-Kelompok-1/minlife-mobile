@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    name: Analyze, test, and build Android APK
+    name: Analyze, test
     runs-on: ubuntu-latest
 
     steps:

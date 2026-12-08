@@ -1,13 +1,24 @@
 import 'dart:convert';
 
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_repository.dart';
+import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
 
 void main() {
+  test('converts Quill document content to HTML', () {
+    final document = Document()..insert(0, 'A rich post');
+
+    final html = quillDocumentToHtml(document);
+
+    expect(html, contains('A rich post'));
+    expect(html, contains('<p>'));
+  });
+
   test(
     'loads posts from the deployed API path and normalizes media URLs',
     () async {
