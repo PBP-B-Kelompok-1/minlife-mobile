@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minlife_mobile/modules/users/state/session_user.dart';
+import 'package:minlife_mobile/modules/users/user_ui/user_avatar.dart';
+import 'package:provider/provider.dart';
 
 class BasePage extends StatelessWidget {
   const BasePage({
@@ -62,10 +65,11 @@ class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class NavItem {
-  const NavItem({required this.label, required this.routeName});
+  const NavItem({required this.label, required this.routeName, this.icon});
 
   final String label;
   final String routeName;
+  final IconData? icon;
 }
 
 class BaseDrawer extends StatelessWidget {
@@ -75,37 +79,115 @@ class BaseDrawer extends StatelessWidget {
     NavItem(label: 'home', routeName: 'home'),
     NavItem(label: 'journal', routeName: 'journal'),
     NavItem(label: 'weekly challenge', routeName: 'challenge'),
+    NavItem(
+      label: 'Find people in the community',
+      routeName: 'people-search',
+      icon: Icons.search,
+    ),
   ];
   // TODO: if logged out: login, register
   // if logged in: user profile, logged in as <username> label, logout button.
 
   @override
   Widget build(BuildContext context) {
+    final session = context.watch<SessionUser>();
+    final profileTextColor = Theme.of(context).colorScheme.onPrimaryContainer;
+
     return Drawer(
-      child: ListView(
+      child: Column(
         children: [
           Padding(
-            padding: EdgeInsetsGeometry.fromLTRB(12, 24, 12, 20),
+            padding: const EdgeInsets.fromLTRB(12, 24, 12, 20),
             child: RichText(
               text: TextSpan(
                 style: Theme.of(context).appBarTheme.titleTextStyle,
                 children: [
-                  TextSpan(
+                  const TextSpan(
                     text: 'minlife',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  TextSpan(text: ' community'),
+                  const TextSpan(text: ' community'),
                 ],
               ),
-            )
+            ),
           ),
-          for (final item in navItems)
-            ListTile(
-              title: Text(item.label),
-              onTap: () {
-                Navigator.pop(context);
-                context.goNamed(item.routeName);
-              },
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (final item in navItems)
+                  ListTile(
+                    leading: item.icon == null ? null : Icon(item.icon),
+                    title: Text(item.label),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.goNamed(item.routeName);
+                    },
+                  ),
+              ],
+            ),
+          ),
+          if (session.isLoggedIn)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Card(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: UserAvatar(
+                      url: session.avatarUrl ?? '',
+                      username: session.username ?? '',
+                    ),
+                    title: Text(
+                      'Profile',
+                      style: TextStyle(color: profileTextColor),
+                    ),
+                    subtitle: session.username == null
+                        ? null
+                        : Text(
+                            'Logged in as ${session.username}',
+                            style: TextStyle(color: profileTextColor),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.pushNamed('profile');
+                    },
+                  ),
+                ),
+              ),
+            )
+          else
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          context.pushNamed('login');
+                        },
+                        child: const Text('Login'),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        context.pushNamed('register');
+                      },
+                      child: const Text('Register'),
+                    ),
+                  ],
+                ),
+              ),
             ),
         ],
       ),
