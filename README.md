@@ -120,4 +120,4 @@ Untuk Android, cek perangkat dengan `flutter devices`, lalu jalankan `flutter ru
 
 ## Penggunaan AI
 
-Untuk Announcements, Enzo menggunakan OpenAI Codex untuk memahami brief, membandingkan Figma dengan tampilan Flutter, membantu implementasi dan integrasi API, serta menyusun tes dan dokumentasi. Prompt mengacu ke alur tutorial PBP, struktur modul Posts, dan kontrak Django. Analisis dan tes otomatis memeriksa kode, sedangkan CRUD dan pengiriman push tetap perlu diuji di perangkat dengan akun dan konfigurasi Firebase tim. [Catatan AI pada modul Announcements](lib/modules/announcements/README.md#penggunaan-ai)
+Untuk Announcements, Enzo menggunakan OpenAI Codex untuk membaca brief dan Figma, membantu implementasi dan integrasi API, serta menyusun tes dan dokumentasi. Prompt mengacu ke tutorial PBP, struktur modul Posts, dan kontrak Django. Masukan dari uji coba Enzo serta pemeriksaan alur Users setelah merge dipakai untuk mengoreksi panduan preview dan perilaku logout. [Keterbatasan, koreksi, dan cakupan verifikasi Announcements](lib/modules/announcements/README.md#keterbatasan-dan-koreksi)

@@ -71,6 +71,12 @@ Penerimaan push nyata perlu diverifikasi dengan `google-services.json` milik tim
 
 ## Penggunaan AI
 
-OpenAI Codex digunakan untuk membaca brief dan frame Figma, memeriksa kontrak API serta struktur Posts, membantu implementasi Flutter, menjalankan pemeriksaan, dan menyusun dokumentasi modul. Prompt meminta alur yang dekat dengan tutorial PBP, integrasi dengan `ApiClient` tim, daftar dengan pagination, serta commit konvensional bertahap.
+Enzo menggunakan OpenAI Codex untuk membaca brief dan Figma, memeriksa kontrak API serta struktur Posts, membantu implementasi Flutter, menjalankan tes, dan menyusun dokumentasi. Prompt mengacu ke alur tutorial PBP dan meminta pemakaian `ApiClient` tim, pagination, serta commit konvensional bertahap.
 
-Pemeriksaan otomatis di atas mencakup kode Flutter yang diuji dan API Django. Pengujian CRUD dari perangkat Android, penerimaan push Firebase, serta review kode oleh pemilik modul dan rekan tim masih perlu dilakukan. [Catatan implementasi dan penggunaan AI pada backend](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/IMPLEMENTATION_LOG.md)
+### Keterbatasan dan koreksi
+
+- **Cakupan preview Chrome.** Panduan awal dari Codex belum menjelaskan bahwa Announcements di Chrome hanya menyediakan daftar dan detail publik. Enzo mencoba login sebagai superuser dan melaporkan bahwa tombol **Add Announcement** tetap tidak muncul. Pemeriksaan route `kIsWeb` mengonfirmasi penyebabnya. Panduan kemudian diperjelas agar uji CRUD moderator dilakukan di Android.
+- **Logout setelah integrasi Users.** Implementasi awal melepas langganan push dari tombol sign-out mandiri Announcements. Setelah modul Users digabung, pemeriksaan alur Profile menemukan bahwa logout bersama melewati langkah tersebut. Codex membantu menghubungkan pelepasan langganan sebelum cookie sesi dihapus. Dua tes regresi memeriksa urutan request dan memastikan sesi masih tersedia untuk mencoba lagi jika pelepasan gagal.
+- **Batas pemeriksaan Firebase.** Enzo mendaftarkan package Android baru di Firebase dan memasang `google-services.json`. Gradle kemudian diperiksa untuk memastikan konfigurasi yang terpilih cocok dengan package baru. Hasil Gradle membuktikan pemrosesan konfigurasi saat build. Penerimaan push, pembukaan detail dari push, dan CRUD moderator masih perlu dibuktikan dengan tes di perangkat.
+
+[Catatan implementasi dan penggunaan AI pada backend](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/IMPLEMENTATION_LOG.md)
