@@ -1,4 +1,6 @@
 import 'package:minlife_mobile/app/api/api_client.dart';
+import 'package:minlife_mobile/modules/announcements/data/announcement_push.dart';
+import 'package:minlife_mobile/modules/announcements/data/announcements_repository.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 /// Uses the Users module's CookieRequest when the app provides it.
@@ -46,7 +48,17 @@ class AnnouncementSession {
     }
   }
 
-  Future<void> signOut() async {
+  Future<void> signOut({String? accountId}) async {
+    final currentAccountId = accountId ?? this.accountId;
+    final push = AnnouncementPush.instance;
+    if (loggedIn && currentAccountId != null && push != null) {
+      final repository = AnnouncementsRepository(
+        _api,
+        sessionHeaders: () => headers,
+      );
+      await push.disable(repository, currentAccountId);
+    }
+
     final uri = _api.resolveUrl('/api/v1/users/logout/');
     final response = await _request
         .logout(uri.toString())

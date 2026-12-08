@@ -86,11 +86,6 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     if (_changingNotifications) return;
     setState(() => _changingNotifications = true);
     try {
-      final accountId = widget.session?.accountId;
-      if (accountId != null) {
-        await AnnouncementPush.instance?.disable(widget.repository, accountId);
-        if (mounted) setState(() => _notificationsEnabled = false);
-      }
       await widget.session!.signOut();
       if (mounted) setState(() => _access = _loadAccess());
     } catch (error) {
