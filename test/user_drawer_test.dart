@@ -57,4 +57,59 @@ void main() {
     final avatar = tester.widget<CircleAvatar>(drawerAvatar);
     expect(avatar.backgroundImage, isA<NetworkImage>());
   });
+
+  testWidgets('prompts logged-out users to log in or register for people search', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MinlifeApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Find people in the community'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Join the community'), findsOneWidget);
+    expect(
+      find.text(
+        'Please log in or register to find people in the community.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Register'), findsOneWidget);
+    expect(find.text('Find people in the community'), findsNothing);
+  });
+
+  testWidgets('login choice from the people search prompt opens login', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MinlifeApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Find people in the community'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Login'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('register choice from the people search prompt opens register', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MinlifeApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Find people in the community'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Register'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create your account'), findsOneWidget);
+  });
 }
