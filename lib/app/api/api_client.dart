@@ -36,11 +36,7 @@ class ApiClient {
   }) : _client = client ?? http.Client(),
        baseUri = baseUri ?? Uri.parse(_defaultBaseUrl);
 
-  static const _defaultBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: kBaseUrl,
-  );
-
+  static const _defaultBaseUrl = kBaseUrl;
   final http.Client _client;
   final Uri baseUri;
   final Duration timeout;

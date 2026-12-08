@@ -165,11 +165,7 @@ class RandomQuote extends StatefulWidget {
   const RandomQuote({super.key});
 
   // yeah i wont make a factory for this, we only use this endpoint once
-  static const String _quotesEndpoint = String.fromEnvironment(
-    'API_QUOTES_URL',
-    defaultValue: quotesApiUrl,
-  );
-
+  static const String _quotesEndpoint = quotesApiUrl;
   @override
   State<RandomQuote> createState() => _RandomQuoteState();
 }
