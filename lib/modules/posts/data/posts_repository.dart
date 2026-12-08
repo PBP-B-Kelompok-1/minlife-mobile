@@ -28,7 +28,16 @@ class PostsRepository {
         .toList(growable: false);
   }
 
-/* TODO: implement once defined
+  Future<Post> getPost(String postId) async {
+    final response = await _service.fetchPost(postId);
+    final data = response['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Expected "data" to be a post object.');
+    }
+    return Post.fromJson(_withAbsoluteMediaUrls(data));
+  }
+
+  /* TODO: implement once defined
   /// Returns the updated net vote count from the server.
   Future<int> votePost(String postId, int voteValue) async {
     final response = await _service.votePost(postId, voteValue);
