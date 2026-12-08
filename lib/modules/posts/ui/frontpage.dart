@@ -12,6 +12,7 @@ import 'package:minlife_mobile/modules/posts/models/quote.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_repository.dart';
 import 'package:provider/provider.dart';
+import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
 
 /// The community feed landing page.
 class Frontpage extends StatefulWidget {
@@ -29,6 +30,8 @@ class _FrontpageState extends State<Frontpage> {
     return BasePage(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
+          if (!await requireLogin(context)) return;
+          if (!context.mounted) return;
           final created = await context.pushNamed<bool>('post-create');
           if (created == true) _postsFeedKey.currentState?._reload();
         },

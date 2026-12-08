@@ -61,11 +61,9 @@ class _PostFormPageState extends State<PostFormPage> {
     _selectedTagIds
       ..clear()
       ..addAll(post.tags.map((tag) => tag.id));
-    _tagTitles.addEntries(
-      post.tags.map((tag) => MapEntry(tag.id, tag.title)),
-    );
+    _tagTitles.addEntries(post.tags.map((tag) => MapEntry(tag.id, tag.title)));
     _isLoadingPost = true;
-    _contentController.document.insert(0, _plainTextFromHtml(post.content));
+    _contentController.document = quillDocumentFromHtml(post.content);
     _isLoadingPost = false;
     _contentChanged = false;
   }
@@ -114,8 +112,7 @@ class _PostFormPageState extends State<PostFormPage> {
     if (_selectedTagIds.any((id) => _isWeeklyChallenge(_tagTitle(id))) &&
         _post?.challengeImageUrl == null) {
       setState(
-        () => _submitError =
-            'Weekly Challenge posts require an image. Image upload is not available yet.',
+        () => _submitError = 'Weekly Challenge posts require an image. Image upload is not available yet.',
       );
       return;
     }
@@ -242,8 +239,7 @@ class _PostFormPageState extends State<PostFormPage> {
                         final tagsById = <String, Tag>{
                           for (final tag in _post?.tags ?? const <Tag>[])
                             tag.id: tag,
-                          for (final tag
-                              in snapshot.data ?? const <Tag>[])
+                          for (final tag in snapshot.data ?? const <Tag>[])
                             tag.id: tag,
                         };
                         if (snapshot.connectionState != ConnectionState.done &&
@@ -386,16 +382,4 @@ class _PostFormPageState extends State<PostFormPage> {
           : Text(widget.isEditing ? 'Save changes' : 'Publish'),
     ),
   ];
-
-  String _plainTextFromHtml(String html) => html
-      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'</p\s*>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'<[^>]*>'), '')
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&quot;', '"')
-      .replaceAll('&#39;', "'")
-      .replaceAll('&amp;', '&')
-      .trim();
 }

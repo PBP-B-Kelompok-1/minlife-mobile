@@ -9,6 +9,7 @@ import 'package:minlife_mobile/modules/posts/models/comment.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/comment_thread.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
+import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
 import 'package:provider/provider.dart';
 
 class PostDetailPage extends StatefulWidget {
@@ -50,10 +51,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
     });
   }
 
-  Future<void> _addComment(
-    String content, {
-    String? replyToCommentId,
-  }) async {
+  Future<void> _addComment(String content, {String? replyToCommentId}) async {
+    if (!await requireLogin(context)) return;
     await _commentsRepository.createComment(
       postId: widget.postId,
       content: content,
@@ -111,10 +110,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                 for (final comment in detail.comments) ...[
                   CommentCard(
                     comment: comment,
-                    onReplySubmitted: (commentId, content) => _addComment(
-                      content,
-                      replyToCommentId: commentId,
-                    ),
+                    onReplySubmitted: (commentId, content) =>
+                        _addComment(content, replyToCommentId: commentId),
                   ),
                   const SizedBox(height: 16),
                 ],
