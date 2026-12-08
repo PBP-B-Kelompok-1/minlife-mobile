@@ -11,16 +11,27 @@ import 'package:minlife_mobile/modules/posts/data/quotes_api_service.dart';
 import 'package:minlife_mobile/modules/posts/models/quote.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_repository.dart';
+import 'package:provider/provider.dart';
 
 /// The community feed landing page.
-class Frontpage extends StatelessWidget {
+class Frontpage extends StatefulWidget {
   const Frontpage({super.key});
+
+  @override
+  State<Frontpage> createState() => _FrontpageState();
+}
+
+class _FrontpageState extends State<Frontpage> {
+  final _postsFeedKey = GlobalKey<_PostsFeedState>();
 
   @override
   Widget build(BuildContext context) {
     return BasePage(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.pushNamed('post-create'),
+        onPressed: () async {
+          final created = await context.pushNamed<bool>('post-create');
+          if (created == true) _postsFeedKey.currentState?._reload();
+        },
         icon: const Icon(Icons.add),
         label: const Text('Create'),
       ),
@@ -38,7 +49,7 @@ class Frontpage extends StatelessWidget {
                 date: '4 Dec 2026',
               ),
               const SizedBox(height: 24),
-              const PostsFeed(),
+              PostsFeed(key: _postsFeedKey),
             ],
           ),
         ),
@@ -68,15 +79,9 @@ class _PostsFeedState extends State<PostsFeed> {
   @override
   void initState() {
     super.initState();
-    _apiClient = ApiClient();
+    _apiClient = context.read<ApiClient>();
     _repository = PostsRepository(PostsApiService(_apiClient), _apiClient);
     _postsFuture = _repository.getPosts();
-  }
-
-  @override
-  void dispose() {
-    _apiClient.close();
-    super.dispose();
   }
 
   void _reload() => setState(() {
@@ -117,7 +122,7 @@ class _PostsFeedState extends State<PostsFeed> {
       return Column(
         children: [
           for (final post in visiblePosts) ...[
-            PostCard(post: post),
+            PostCard(post: post, onChanged: _reload),
             const SizedBox(height: 24),
           ],
           if (hasMorePosts)
@@ -166,6 +171,7 @@ class RandomQuote extends StatefulWidget {
 
   // yeah i wont make a factory for this, we only use this endpoint once
   static const String _quotesEndpoint = quotesApiUrl;
+
   @override
   State<RandomQuote> createState() => _RandomQuoteState();
 }

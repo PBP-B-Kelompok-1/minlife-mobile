@@ -8,4 +8,16 @@ class CommentsApiService {
 
   Future<Map<String, dynamic>> fetchComments(String postId) =>
       _apiClient.getJson('/api/v1/posts/$postId/comments');
+
+  Future<Map<String, dynamic>> createComment({
+    required String postId,
+    required String content,
+    String? replyToCommentId,
+  }) => _apiClient.postJson(
+    '/api/v1/posts/$postId/comments/create',
+    body: {
+      'content': content,
+      'replies_to_comment': ?replyToCommentId,
+    },
+  );
 }

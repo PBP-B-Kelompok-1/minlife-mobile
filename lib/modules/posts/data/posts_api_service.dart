@@ -12,8 +12,30 @@ class PostsApiService {
   Future<Map<String, dynamic>> fetchPosts() =>
       _apiClient.getJson('/api/v1/posts/');
 
+  Future<Map<String, dynamic>> fetchTags() =>
+      _apiClient.getJson('/api/v1/tags/');
+
   Future<Map<String, dynamic>> fetchPost(String postId) =>
       _apiClient.getJson('/api/v1/posts/$postId');
+
+  Future<Map<String, dynamic>> createPost({
+    required String title,
+    required String content,
+    required List<String> tagIds,
+  }) => _apiClient.postJson(
+    '/api/v1/posts/create',
+    body: {'title': title, 'content': content, 'tags': tagIds},
+  );
+
+  Future<Map<String, dynamic>> updatePost({
+    required String postId,
+    required String title,
+    required String content,
+    required List<String> tagIds,
+  }) => _apiClient.postJson(
+    '/api/v1/posts/$postId/update',
+    body: {'title': title, 'content': content, 'tags': tagIds},
+  );
 
   /// Casts an upvote (`1`) or downvote (`-1`) for a post.
   Future<Map<String, dynamic>> votePost(String postId, int voteValue) {

@@ -7,8 +7,13 @@ import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
 
 class CommentComposer extends StatefulWidget {
-  const CommentComposer({super.key, this.isReply = false});
+  const CommentComposer({
+    super.key,
+    required this.onSubmit,
+    this.isReply = false,
+  });
 
+  final Future<void> Function(String content) onSubmit;
   final bool isReply;
 
   @override
@@ -17,11 +22,34 @@ class CommentComposer extends StatefulWidget {
 
 class _CommentComposerState extends State<CommentComposer> {
   final _controller = QuillController.basic();
+  bool _submitting = false;
+  String? _error;
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final plainText = _controller.document.toPlainText().trim();
+    if (plainText.isEmpty) {
+      setState(() => _error = 'A comment is required.');
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit(quillDocumentToHtml(_controller.document));
+      if (mounted) _controller.document = Document();
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -58,15 +86,31 @@ class _CommentComposerState extends State<CommentComposer> {
                     ),
                   ),
                 ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
-                    onPressed: () {
-                      _controller.document = Document();
-                    },
-                    icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-                    label: const Text('Upload'),
+                    onPressed: _submitting ? null : _submit,
+                    icon: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send_rounded, size: 18),
+                    label: Text(widget.isReply ? 'Reply' : 'Comment'),
                   ),
                 ),
               ],
@@ -79,9 +123,16 @@ class _CommentComposerState extends State<CommentComposer> {
 }
 
 class CommentCard extends StatefulWidget {
-  const CommentCard({super.key, required this.comment, this.isReply = false});
+  const CommentCard({
+    super.key,
+    required this.comment,
+    required this.onReplySubmitted,
+    this.isReply = false,
+  });
 
   final Comment comment;
+  final Future<void> Function(String commentId, String content)
+  onReplySubmitted;
   final bool isReply;
 
   @override
@@ -90,6 +141,11 @@ class CommentCard extends StatefulWidget {
 
 class _CommentCardState extends State<CommentCard> {
   var _replying = false;
+
+  Future<void> _submitReply(String content) async {
+    await widget.onReplySubmitted(widget.comment.id, content);
+    if (mounted) setState(() => _replying = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,9 +203,9 @@ class _CommentCardState extends State<CommentCard> {
           ),
         ),
         if (_replying)
-          const Padding(
-            padding: EdgeInsets.only(left: 32, top: 12),
-            child: CommentComposer(isReply: true),
+          Padding(
+            padding: const EdgeInsets.only(left: 32, top: 12),
+            child: CommentComposer(isReply: true, onSubmit: _submitReply),
           ),
         if (comment.replies.isNotEmpty)
           Padding(
@@ -157,7 +213,11 @@ class _CommentCardState extends State<CommentCard> {
             child: Column(
               children: [
                 for (final reply in comment.replies) ...[
-                  CommentCard(comment: reply, isReply: true),
+                  CommentCard(
+                    comment: reply,
+                    isReply: true,
+                    onReplySubmitted: widget.onReplySubmitted,
+                  ),
                   const SizedBox(height: 12),
                 ],
               ],

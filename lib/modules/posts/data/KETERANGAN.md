@@ -10,7 +10,12 @@ Use `PostsRepository(PostsApiService(apiClient), apiClient).getPosts()` from a
 state layer. The default host is the deployed PWS host; override it per build
 with `--dart-define=API_BASE_URL=https://your-host`.
 
-`ApiClient` supports JSON GET, POST, PUT, PATCH, and DELETE. The deployed
-posts JSON API currently exposes list, vote, and delete endpoints; creation
-and editing are Django session/CSRF HTML forms, so they need a documented JSON
-endpoint (and authentication flow) before being added to this repository.
+The deployed JSON API supports post creation at `/api/v1/posts/create`, post
+updates at `/api/v1/posts/{id}/update`, and comment/reply creation at
+`/api/v1/posts/{id}/comments/create`. Mutations require the Django session
+cookie; the shared `ApiClient` uses the headers maintained by `CookieRequest`
+after login.
+
+The tag catalog is available at `/api/v1/tags/` and is loaded through
+`PostsRepository.getTags()`. Weekly Challenge posts require an image, but image
+upload is not implemented in the mobile form yet.
