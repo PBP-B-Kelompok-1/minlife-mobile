@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/modules/posts/data/comments_api_service.dart';
@@ -61,6 +62,19 @@ class _PostDetailPageState extends State<PostDetailPage> {
     if (mounted) _reload();
   }
 
+  Future<void> _deletePost() async {
+    await _postsRepository.deletePost(widget.postId);
+    if (mounted) context.pop();
+  }
+
+  Future<void> _deleteComment(String commentId) async {
+    await _commentsRepository.deleteComment(
+      postId: widget.postId,
+      commentId: commentId,
+    );
+    if (mounted) _reload();
+  }
+
   @override
   Widget build(BuildContext context) => BasePage(
     body: Center(
@@ -96,6 +110,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                 PostCard(
                   post: detail.post,
                   onChanged: _reload,
+                  onDelete: _deletePost,
                   isTappable: false,
                 ),
                 const SizedBox(height: 28),
@@ -116,6 +131,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     comment: comment,
                     onReplySubmitted: (commentId, content) =>
                         _addComment(content, replyToCommentId: commentId),
+                    onDelete: _deleteComment,
                   ),
                   const SizedBox(height: 16),
                 ],

@@ -8,6 +8,8 @@ import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
 import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
 import 'package:minlife_mobile/modules/users/user_ui/user_avatar.dart';
+import 'package:minlife_mobile/modules/users/state/session_user.dart';
+import 'package:provider/provider.dart';
 
 class CommentComposer extends StatefulWidget {
   const CommentComposer({
@@ -56,73 +58,80 @@ class _CommentComposerState extends State<CommentComposer> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const PostAvatar(name: 'you', radius: 22),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              children: [
-                RichTextToolbar(controller: _controller, isComment: true),
-                const SizedBox(height: 8),
-                Container(
-                  height: 120,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppTheme.radius),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                  child: QuillEditor.basic(
-                    controller: _controller,
-                    config: QuillEditorConfig(
-                      placeholder: widget.isReply
-                          ? 'Write a reply...'
-                          : 'Join the conversation...',
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                if (_error != null) ...[
+  Widget build(BuildContext context) {
+    final sessionUser = context.watch<SessionUser>();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            UserAvatar(
+              url: sessionUser.avatarUrl ?? '',
+              username: sessionUser.username ?? 'you',
+              radius: 22,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                children: [
+                  RichTextToolbar(controller: _controller, isComment: true),
                   const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                  Container(
+                    height: 120,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AppTheme.radius),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
+                    ),
+                    child: QuillEditor.basic(
+                      controller: _controller,
+                      config: QuillEditorConfig(
+                        placeholder: widget.isReply
+                            ? 'Write a reply...'
+                            : 'Join the conversation...',
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
-                ],
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    onPressed: _submitting ? null : _submit,
-                    icon: _submitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send_rounded, size: 18),
-                    label: Text(widget.isReply ? 'Reply' : 'Comment'),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: _submitting ? null : _submit,
+                      icon: _submitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: Text(widget.isReply ? 'Reply' : 'Comment'),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class CommentCard extends StatefulWidget {
@@ -130,24 +139,66 @@ class CommentCard extends StatefulWidget {
     super.key,
     required this.comment,
     required this.onReplySubmitted,
+    required this.onDelete,
     this.isReply = false,
   });
 
   final Comment comment;
   final Future<void> Function(String commentId, String content)
   onReplySubmitted;
+  final Future<void> Function(String commentId) onDelete;
   final bool isReply;
 
   @override
   State<CommentCard> createState() => _CommentCardState();
 }
 
+enum _CommentAction { delete }
+
 class _CommentCardState extends State<CommentCard> {
   var _replying = false;
+  var _deleting = false;
 
   Future<void> _submitReply(String content) async {
     await widget.onReplySubmitted(widget.comment.id, content);
     if (mounted) setState(() => _replying = false);
+  }
+
+  Future<void> _deleteComment() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this comment?'),
+        content: const Text('This comment will be permanently deleted.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    try {
+      await widget.onDelete(widget.comment.id);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete comment: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
   }
 
   @override
@@ -201,10 +252,36 @@ class _CommentCardState extends State<CommentCard> {
                                 ),
                               ),
                               const Spacer(),
-                              IconButton(
-                                onPressed: () {},
-                                icon: const Icon(Icons.more_vert_rounded),
-                              ),
+                              if (comment.canDelete)
+                                PopupMenuButton<_CommentAction>(
+                                  tooltip: 'More comment actions',
+                                  enabled: !_deleting,
+                                  onSelected: (_) => _deleteComment(),
+                                  itemBuilder: (context) => [
+                                    PopupMenuItem<_CommentAction>(
+                                      value: _CommentAction.delete,
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.delete_outline_rounded,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Text(
+                                            'Delete',
+                                            style: TextStyle(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .error,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                           RichContent(html: comment.content),
@@ -230,8 +307,8 @@ class _CommentCardState extends State<CommentCard> {
                     ),
                   ],
                 ),
-              ]
-            )
+              ],
+            ),
           ),
         ),
         if (_replying)
@@ -249,6 +326,7 @@ class _CommentCardState extends State<CommentCard> {
                     comment: reply,
                     isReply: true,
                     onReplySubmitted: widget.onReplySubmitted,
+                    onDelete: widget.onDelete,
                   ),
                   const SizedBox(height: 12),
                 ],

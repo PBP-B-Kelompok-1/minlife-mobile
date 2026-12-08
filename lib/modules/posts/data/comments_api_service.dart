@@ -15,9 +15,15 @@ class CommentsApiService {
     String? replyToCommentId,
   }) => _apiClient.postJson(
     '/api/v1/posts/$postId/comments/create',
-    body: {
-      'content': content,
-      'replies_to_comment': ?replyToCommentId,
-    },
+    body: {'content': content, 'replies_to_comment': ?replyToCommentId},
   );
+
+  Future<void> deleteComment({
+    required String postId,
+    required String commentId,
+  }) async {
+    await _apiClient.postJson(
+      '/api/v1/posts/comments/$commentId/delete',
+    );
+  }
 }

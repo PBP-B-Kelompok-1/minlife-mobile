@@ -193,6 +193,26 @@ void main() {
     expect(requests.every((request) => request.method == 'POST'), isTrue);
   });
 
+  test('deletes posts using the deployed delete API contract', () async {
+    late http.Request sentRequest;
+    final apiClient = ApiClient(
+      client: MockClient((request) async {
+        sentRequest = request;
+        return http.Response('{}', 200);
+      }),
+      baseUri: Uri.parse('https://api.example.test'),
+    );
+    final repository = PostsRepository(PostsApiService(apiClient), apiClient);
+
+    await repository.deletePost('post-id');
+
+    expect(sentRequest.method, 'POST');
+    expect(
+      sentRequest.url,
+      Uri.parse('https://api.example.test/api/v1/posts/post-id/delete'),
+    );
+  });
+
   test('creates comments and replies using the write API contract', () async {
     late http.Request sentRequest;
     final apiClient = ApiClient(
@@ -229,6 +249,37 @@ void main() {
       'replies_to_comment': 'parent-id',
     });
   });
+
+  test(
+    'deletes comments using the nested comment delete API contract',
+    () async {
+      late http.Request sentRequest;
+      final apiClient = ApiClient(
+        client: MockClient((request) async {
+          sentRequest = request;
+          return http.Response('{}', 200);
+        }),
+        baseUri: Uri.parse('https://api.example.test'),
+      );
+      final repository = CommentsRepository(
+        CommentsApiService(apiClient),
+        apiClient,
+      );
+
+      await repository.deleteComment(
+        postId: 'post-id',
+        commentId: 'comment-id',
+      );
+
+      expect(sentRequest.method, 'POST');
+      expect(
+        sentRequest.url,
+        Uri.parse(
+          'https://api.example.test/api/v1/posts/post-id/comments/comment-id/delete',
+        ),
+      );
+    },
+  );
 
   test('includes default session headers on API requests', () async {
     final apiClient = ApiClient(

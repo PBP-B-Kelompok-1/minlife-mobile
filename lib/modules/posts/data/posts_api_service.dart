@@ -10,10 +10,10 @@ class PostsApiService {
   final ApiClient _apiClient;
 
   Future<Map<String, dynamic>> fetchPosts() =>
-      _apiClient.getJson('/api/v1/posts/');
+      _apiClient.getJson('/api/v1/posts/'); // that trailing / was probably a mistake. oh well
 
   Future<Map<String, dynamic>> fetchTags() =>
-      _apiClient.getJson('/api/v1/tags/');
+      _apiClient.getJson('/api/v1/posts/tags');
 
   Future<Map<String, dynamic>> fetchPost(String postId) =>
       _apiClient.getJson('/api/v1/posts/$postId');

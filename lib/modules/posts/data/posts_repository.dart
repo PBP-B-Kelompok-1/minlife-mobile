@@ -79,6 +79,8 @@ class PostsRepository {
     ),
   );
 
+  Future<void> deletePost(String postId) => _service.deletePost(postId);
+
   Post _postFromResponse(Map<String, dynamic> response) {
     final data = response['data'];
     if (data is! Map<String, dynamic>) {
@@ -86,20 +88,6 @@ class PostsRepository {
     }
     return Post.fromJson(_withAbsoluteMediaUrls(data));
   }
-
-  /* TODO: implement once defined
-  /// Returns the updated net vote count from the server.
-  Future<int> votePost(String postId, int voteValue) async {
-    final response = await _service.votePost(postId, voteValue);
-    final voteCount = response['vote_count'];
-    if (voteCount is! int) {
-      throw const FormatException('Expected "vote_count" to be an integer.');
-    }
-    return voteCount;
-  }
-
-  Future<void> deletePost(String postId) => _service.deletePost(postId);
-*/
 
   Map<String, dynamic> _withAbsoluteMediaUrls(Map<String, dynamic> post) {
     final normalized = Map<String, dynamic>.from(post);

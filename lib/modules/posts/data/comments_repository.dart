@@ -45,6 +45,11 @@ class CommentsRepository {
     return commentId;
   }
 
+  Future<void> deleteComment({
+    required String postId,
+    required String commentId,
+  }) => _service.deleteComment(postId: postId, commentId: commentId);
+
   Map<String, dynamic> _withAbsoluteAvatarUrls(Map<String, dynamic> comment) {
     final normalized = Map<String, dynamic>.from(comment);
     final avatarUrl = normalized['avatar_url'];

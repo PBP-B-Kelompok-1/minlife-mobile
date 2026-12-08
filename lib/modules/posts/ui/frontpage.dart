@@ -125,7 +125,14 @@ class _PostsFeedState extends State<PostsFeed> {
       return Column(
         children: [
           for (final post in visiblePosts) ...[
-            PostCard(post: post, onChanged: _reload),
+            PostCard(
+              post: post,
+              onChanged: _reload,
+              onDelete: () async {
+                await _repository.deletePost(post.id);
+                if (mounted) _reload();
+              },
+            ),
             const SizedBox(height: 24),
           ],
           if (hasMorePosts)
