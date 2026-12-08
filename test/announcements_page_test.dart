@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
+import 'package:minlife_mobile/modules/announcements/data/announcement_session.dart';
 import 'package:minlife_mobile/modules/announcements/data/announcements_repository.dart';
 import 'package:minlife_mobile/modules/announcements/ui/announcements_page.dart';
 
@@ -77,4 +78,58 @@ void main() {
     expect(find.text('Page 2 of 2'), findsOneWidget);
     expect(tester.widget<IconButton>(next).onPressed, isNull);
   });
+
+  testWidgets('retries loading moderator permissions after a failed request', (
+    tester,
+  ) async {
+    var permissionRequests = 0;
+    final api = ApiClient(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/capabilities/')) {
+          permissionRequests++;
+          if (permissionRequests == 1) {
+            return http.Response('{"detail":"Server unavailable"}', 503);
+          }
+          return http.Response('{"can_create":true}', 200);
+        }
+        return http.Response('{"count":0,"results":[]}', 200);
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: AnnouncementsPage(
+          repository: AnnouncementsRepository(api),
+          session: _ModeratorSession(),
+          sharedAccount: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Server unavailable'), findsOneWidget);
+    expect(find.text('Add Announcement'), findsNothing);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(permissionRequests, 2);
+    expect(find.text('Add Announcement'), findsOneWidget);
+  });
+}
+
+class _ModeratorSession extends Fake implements AnnouncementSession {
+  @override
+  bool get loggedIn => true;
+
+  @override
+  String get accountId => 'moderator';
+
+  @override
+  bool get canLoadCapabilities => true;
+
+  @override
+  Future<void> restore() async {}
 }

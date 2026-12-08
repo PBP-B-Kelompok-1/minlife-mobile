@@ -64,8 +64,15 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     return widget.repository.capabilities();
   }
 
+  void _reloadAccess() {
+    final access = _loadAccess();
+    setState(() {
+      _access = access;
+    });
+  }
+
   Future<void> _refresh() async {
-    if (widget.session != null) setState(() => _access = _loadAccess());
+    if (widget.session != null) _reloadAccess();
     await _reload();
   }
 
@@ -77,14 +84,14 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   Future<void> _signIn() async {
     if (widget.sharedAccount) {
       await context.pushNamed('login');
-      if (mounted) setState(() => _access = _loadAccess());
+      if (mounted) _reloadAccess();
       return;
     }
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => _SignInDialog(session: widget.session!),
     );
-    if (result == true && mounted) setState(() => _access = _loadAccess());
+    if (result == true && mounted) _reloadAccess();
   }
 
   Future<void> _signOut() async {
@@ -92,7 +99,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     setState(() => _changingNotifications = true);
     try {
       await widget.session!.signOut();
-      if (mounted) setState(() => _access = _loadAccess());
+      if (mounted) _reloadAccess();
     } catch (error) {
       if (mounted) _showMessage(announcementErrorMessage(error));
     } finally {
@@ -333,8 +340,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                               if (accessError != null)
                                 AnnouncementError(
                                   accessError,
-                                  onRetry: () =>
-                                      setState(() => _access = _loadAccess()),
+                                  onRetry: _reloadAccess,
                                 ),
                               if (accessError == null && _access != null)
                                 _accountActions(access),
@@ -505,8 +511,12 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
           if (snapshot.hasError) {
             return AnnouncementError(
               snapshot.error,
-              onRetry: () =>
-                  setState(() => _details = widget.repository.detail(id)),
+              onRetry: () {
+                final details = widget.repository.detail(id);
+                setState(() {
+                  _details = details;
+                });
+              },
             );
           }
           final detail = snapshot.requireData;
@@ -705,9 +715,12 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
             if (snapshot.hasError) {
               return AnnouncementError(
                 snapshot.error,
-                onRetry: () => setState(
-                  () => _detail = widget.repository.detail(widget.id),
-                ),
+                onRetry: () {
+                  final detail = widget.repository.detail(widget.id);
+                  setState(() {
+                    _detail = detail;
+                  });
+                },
               );
             }
             final item = snapshot.requireData;
