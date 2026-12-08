@@ -41,11 +41,11 @@ Daftar mengambil lima pengumuman per halaman. Search menunggu 300 ms setelah ket
 | `POST /api/v1/announcements/notifications/subscribe/` | Mendaftarkan FID Android yang mengaktifkan notifikasi. |
 | `POST /api/v1/announcements/notifications/unsubscribe/` | Menghapus langganan FID dari akun yang sedang masuk. |
 
-Di Android, modul mengambil `CookieRequest` bersama dari `Provider` saat modul Users menyediakannya. Pada branch ini, dialog **Sign in** di Announcements bisa dipakai untuk uji mandiri. API Django memeriksa cookie sesi, CSRF, dan izin moderator pada setiap operasi tulis.
+Di Android, Announcements memakai login dan `CookieRequest` bersama dari modul Users. Guest bisa membaca daftar dan detail. Akun yang login bisa mengaktifkan atau menonaktifkan push untuk perangkatnya. Tombol tambah, edit, dan hapus mengikuti hasil `capabilities`. Django memeriksa kembali sesi, CSRF, dan izin khusus tiap aksi tulis, sama seperti aturan akses di website.
 
 ## Cara menjalankan dan menguji
 
-Jalankan dari root repo `minlife-mobile`. `ApiClient` menggunakan PWS Minlife secara default. Gunakan `--dart-define=API_BASE_URL=...` saat perlu mengarah ke backend uji.
+Jalankan dari root repo `minlife-mobile`. `flutter pub get` menyiapkan paket dari `pubspec.yaml` dengan versi yang dicatat di `pubspec.lock`. `ApiClient` menggunakan PWS Minlife secara default. Gunakan `--dart-define=API_BASE_URL=...` saat perlu mengarah ke backend uji.
 
 ```powershell
 flutter pub get
@@ -56,16 +56,16 @@ flutter run -d chrome
 2. Untuk CRUD, jalankan aplikasi di perangkat atau emulator Android dengan `flutter run`, lalu masuk menggunakan akun moderator di lingkungan uji. Periksa bahwa judul atau isi kosong ditolak. Buat pengumuman uji, cek bahwa ia muncul juga di situs Django, edit, lalu hapus melalui dialog konfirmasi.
 3. Ulangi sebagai akun biasa. Daftar dan detail tetap bisa dibuka. Tombol tambah, edit, dan hapus mengikuti izin yang dikembalikan server.
 
-Mode Chrome pada branch ini mendukung daftar dan detail publik. Daftar serta endpoint izin merespons HTTP 200 di PWS. `flutter analyze --no-pub lib/modules/announcements` bersih, lima tes Flutter yang sudah tersedia lulus, dan 26 tes API Announcements lulus pada database uji lokal. CRUD dari aplikasi Android masih perlu diverifikasi di perangkat atau emulator.
+Mode Chrome mendukung daftar dan detail publik. Daftar serta endpoint izin merespons HTTP 200 di PWS. Jalankan `flutter analyze` dan `flutter test` untuk memeriksa Flutter, termasuk urutan pelepasan langganan sebelum logout. Sebanyak 26 tes API Announcements sebelumnya lulus pada database uji Django. CRUD dari aplikasi Android masih perlu diverifikasi di perangkat atau emulator.
 
 ## Setup notifikasi Firebase di Android
 
-1. Buka proyek Firebase yang dipakai Django Minlife. Di **Project settings → Your apps**, pilih atau daftarkan aplikasi Android dengan package name `com.example.minlife_mobile`, sesuai `applicationId` di Gradle. Jika tim mengganti `applicationId` untuk APK rilis, daftarkan ID rilis itu juga dan gunakan konfigurasi yang cocok.
-2. Unduh `google-services.json` untuk aplikasi Android itu, lalu letakkan di `android/app/google-services.json`. File ini disiapkan lokal atau diinjeksi oleh build Bitrise. Simpan kredensial Firebase Admin di backend Django/PWS.
-3. Jalankan `flutter run` di Android 7+ dengan Google Play services. Login sebagai akun penerima, tekan **Enable Notifications**, lalu izinkan notifikasi saat Android meminta. Tombol muncul untuk pengguna yang login di build Android dengan Firebase yang berhasil diinisialisasi.
-4. Di lingkungan uji yang mengaktifkan `FIREBASE_PUSH_ENABLED`, gunakan akun moderator lain untuk membuat pengumuman. Coba terima push saat app di background, ketuk push untuk membuka detail, lalu ulangi saat app terbuka untuk mengecek snackbar **View**. Tekan **Disable Notifications** dan pastikan pengumuman berikutnya tidak terkirim ke perangkat itu.
+1. Buka proyek di Firebase Console yang sesuai dengan `FIREBASE_PROJECT_ID` di PWS. Di **Project settings → General → Your apps**, pilih app Android yang sudah ada atau tekan **Add app → Android**. Masukkan package name `com.example.minlife_mobile` dari `applicationId` di [`android/app/build.gradle.kts`](../../../android/app/build.gradle.kts) dan tekan **Register app**. Nickname opsional, dan FCM ini tidak membutuhkan SHA-1. Jika `applicationId` berubah, gunakan registrasi Firebase Android yang cocok dengan ID baru.
+2. Unduh `google-services.json` untuk app Android itu, lalu letakkan di `android/app/google-services.json` dengan nama persis tersebut. Gradle dan dependency Firebase sudah disiapkan di repo. Siapkan file ini di komputer pengembang atau di workflow Bitrise sebelum build. Gradle memasukkan konfigurasi ke APK, sehingga pengguna yang menginstal APK tinggal mengaktifkan notifikasi. Simpan kredensial Firebase Admin di Django/PWS.
+3. Di Android 7+ dengan Google Play services, jalankan `flutter devices` lalu `flutter run -d <device-id>`. Login sebagai akun penerima, buka **Announcements → Enable Notifications**, dan izinkan notifikasi saat Android meminta. Tombol muncul setelah Firebase berhasil diinisialisasi dan akun dikenali Django.
+4. Di lingkungan uji yang mengaktifkan `FIREBASE_PUSH_ENABLED`, gunakan akun moderator **lain** di website atau perangkat kedua untuk membuat pengumuman uji. Saat app penerima di background, ketuk notifikasi Android dan cek detail yang terbuka. Ulangi saat app terbuka untuk mengecek snackbar **View**. Tekan **Disable Notifications**, lalu buat pengumuman baru untuk memastikan perangkat berhenti menerima push. Ulangi opt-in, logout lewat **Profile**, dan cek hasil yang sama. Hapus data uji setelah selesai.
 
-Android mengirim Firebase Installation ID (FID) ke endpoint Django yang sudah dipakai web. Django mengirim push setelah pengumuman berhasil disimpan. Android menampilkan push sistem di background, sedangkan aplikasi yang sedang terbuka menampilkan snackbar dengan tombol **View**. Logout dari dialog Announcements menghapus langganan sebelum sesi diakhiri. Setelah modul Users digabungkan, alur logout bersama perlu memanggil pelepasan langganan yang sama sebelum cookie sesi dihapus.
+Android mendaftarkan Firebase Installation ID (FID) ke backend Django yang sama dengan website. Django mengirim push setelah pengumuman baru berhasil disimpan. Logout dari Profile melepas langganan perangkat untuk akun itu sebelum cookie sesi dihapus. Jika pelepasan langganan gagal, aplikasi menampilkan pesan agar pengguna bisa mencoba logout kembali.
 
 Penerimaan push nyata perlu diverifikasi dengan `google-services.json` milik tim dan dua akun uji. [Kontrak notifikasi backend](https://github.com/PBP-B-Kelompok-1/minlife-community/blob/main/announcements/API.md#notifications) · [Setup Firebase Android](https://firebase.google.com/docs/android/setup) · [Registrasi FID dan penerimaan pesan](https://firebase.google.com/docs/cloud-messaging/flutter/get-started)
 
