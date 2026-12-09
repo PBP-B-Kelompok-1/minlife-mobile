@@ -25,6 +25,8 @@ class Frontpage extends StatefulWidget {
 }
 
 class _FrontpageState extends State<Frontpage> {
+  final _quoteKey = GlobalKey<_RandomQuoteState>();
+  final _announcementKey = GlobalKey<_LatestAnnouncementState>();
   final _postsFeedKey = GlobalKey<_PostsFeedState>();
 
   @override
@@ -44,15 +46,26 @@ class _FrontpageState extends State<Frontpage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            children: [
-              const RandomQuote(),
-              const SizedBox(height: 8),
-              const LatestAnnouncement(),
-              const SizedBox(height: 24),
-              PostsFeed(key: _postsFeedKey),
-            ],
+          child: RefreshIndicator(
+            onRefresh: () async {
+              await Future.wait([
+                _quoteKey.currentState?._refresh() ?? Future<void>.value(),
+                _announcementKey.currentState?._refresh() ??
+                    Future<void>.value(),
+                _postsFeedKey.currentState?._refresh() ?? Future<void>.value(),
+              ]);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              children: [
+                RandomQuote(key: _quoteKey),
+                const SizedBox(height: 8),
+                LatestAnnouncement(key: _announcementKey),
+                const SizedBox(height: 24),
+                PostsFeed(key: _postsFeedKey),
+              ],
+            ),
           ),
         ),
       ),
@@ -90,6 +103,15 @@ class _PostsFeedState extends State<PostsFeed> {
     _visiblePostCount = _postsPerPage;
     _postsFuture = _repository.getPosts();
   });
+
+  Future<void> _refresh() async {
+    _reload();
+    try {
+      await _postsFuture;
+    } catch (_) {
+      // The FutureBuilder presents the existing feed error state.
+    }
+  }
 
   void _loadMore(int totalPosts) => setState(() {
     _visiblePostCount = (_visiblePostCount + _postsPerPage)
@@ -190,16 +212,28 @@ class RandomQuote extends StatefulWidget {
 
 class _RandomQuoteState extends State<RandomQuote> {
   late final ApiClient _quotesClient;
-  late final Future<Quote> _quoteFuture;
+  late Future<Quote> _quoteFuture;
 
   @override
   void initState() {
     super.initState();
     _quotesClient = ApiClient(baseUri: Uri.parse(RandomQuote._quotesEndpoint));
-    _quoteFuture = QuotesRepository(
-      QuotesApiService(_quotesClient),
-      _quotesClient,
-    ).getRandomQuote();
+    _quoteFuture = _loadQuote();
+  }
+
+  Future<Quote> _loadQuote() => QuotesRepository(
+    QuotesApiService(_quotesClient),
+    _quotesClient,
+  ).getRandomQuote();
+
+  Future<void> _refresh() async {
+    final future = _loadQuote();
+    setState(() => _quoteFuture = future);
+    try {
+      await future;
+    } catch (_) {
+      // Quote failures are intentionally hidden by the FutureBuilder.
+    }
   }
 
   @override
@@ -263,13 +297,26 @@ class LatestAnnouncement extends StatefulWidget {
 }
 
 class _LatestAnnouncementState extends State<LatestAnnouncement> {
-  late final Future<AnnouncementPage> _announcementsFuture;
+  late Future<AnnouncementPage> _announcementsFuture;
 
   @override
   void initState() {
     super.initState();
-    _announcementsFuture = AnnouncementsRepository(context.read<ApiClient>())
-        .list(sort: AnnouncementSort.newest, page: 1);
+    _announcementsFuture = _loadAnnouncement();
+  }
+
+  Future<AnnouncementPage> _loadAnnouncement() =>
+      AnnouncementsRepository(context.read<ApiClient>())
+          .list(sort: AnnouncementSort.newest, page: 1);
+
+  Future<void> _refresh() async {
+    final future = _loadAnnouncement();
+    setState(() => _announcementsFuture = future);
+    try {
+      await future;
+    } catch (_) {
+      // Announcement failures are intentionally hidden by the FutureBuilder.
+    }
   }
 
   @override
