@@ -14,6 +14,8 @@ lib/modules/weeklychallenge/
 ├── README.md
 ├── challenge_strings.dart
 ├── routes.dart
+├── data/
+│   └── challenge_api_service.dart
 ├── models/
 │   ├── challenge.dart
 │   ├── challenge_badge.dart
@@ -21,13 +23,15 @@ lib/modules/weeklychallenge/
 │   ├── challenge_page.dart
 │   ├── challenge_submission.dart
 │   └── challenge_task.dart
-├── data/
 ├── state/
+│   ├── challenge_detail_provider.dart
+│   ├── challenge_list_provider.dart
+│   └── challenge_provider_status.dart
 ├── ui/
 └── widgets/
 ```
 
-The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies the data models, and F2 supplies the API service and localized API exceptions. Later units add providers, screens, and widgets. Providers will be route-scoped and use the existing Provider package.
+The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies the data models, F2 supplies the API service and localized API exceptions, and F3 supplies list/detail state providers. Later units add screens and widgets. Route wiring uses the existing Provider package.
 
 ## 3. API used
 
@@ -211,11 +215,17 @@ flutter analyze
 flutter test
 ```
 
+Run Weekly Challenge provider tests:
+
+```powershell
+flutter test test/modules/weeklychallenge/providers_test.dart
+```
+
 ## 5. Decisions
 
 - Models use handwritten `fromJson` factories to match existing repository style and avoid code generation.
 - The API service uses the existing Django session-cookie `CookieRequest` for reads and the `UsersApi` cookie-header pattern for methods it does not support.
-- Provider with route-scoped `ChangeNotifier` state is the planned state approach; no state-management package is added.
+- List and detail state use constructor-injected `ChallengeApiService` and `ChangeNotifier`; no state-management package is added.
 - No response caching is planned, so refreshes reflect current challenge state and state handling remains straightforward.
 - Date-only contract fields are parsed with `DateTime.parse`; timezone-aware timestamps are parsed the same way and retain their represented instant.
 - Teaser-only omitted fields are nullable rather than assigned invented fallback values.
@@ -256,9 +266,29 @@ Files changed:
 - `test/modules/weeklychallenge/service_error_test.dart`
 - `lib/modules/weeklychallenge/README.md`
 
-What and why: Added contract-path GET methods and POST/PUT/PATCH/DELETE writes with session-cookie headers. HTTP failures are converted to `ChallengeApiException` with `ChallengeStrings` messages; 400 field errors retain nested task errors, and empty successful write responses are not JSON-decoded. Pure helper tests cover status, field, detail, malformed-body, and network error mappings. The README detail example was corrected to preserve the contract's placeholder values.
+What and why: Added contract-path GET methods and POST/PUT/PATCH/DELETE writes with session-cookie headers. HTTP failures are converted to `ChallengeApiException` with `ChallengeStrings` messages; 400 field errors retain nested task errors, and empty successful write responses are not JSON-decoded. The current-challenge endpoint's specific no-active 404 returns `null`. Pure helper tests cover status, field, detail, malformed-body, network error mappings, and the empty current-challenge result. The README detail example was corrected to preserve the contract's placeholder values.
 
 How to verify: `flutter analyze` and `flutter test` (both passed; 22 tests).
+
+### F3 - Challenge list and detail providers
+
+Date: 2026-12-09
+
+Suggested commit message: `feat(weeklychallenge): add challenge state providers`
+
+Files changed:
+
+- `lib/modules/weeklychallenge/state/challenge_detail_provider.dart`
+- `lib/modules/weeklychallenge/state/challenge_list_provider.dart`
+- `lib/modules/weeklychallenge/state/challenge_provider_status.dart`
+- `lib/modules/weeklychallenge/data/challenge_api_service.dart` (F2 correction: no active current challenge returns `null`)
+- `test/modules/weeklychallenge/providers_test.dart`
+- `test/modules/weeklychallenge/service_error_test.dart` (F2 regression test)
+- `lib/modules/weeklychallenge/README.md`
+
+What and why: Added list state with status filtering, a 400 ms debounced search, pagination, refresh, capabilities, and stale-response protection. Added detail, submissions sorting, capabilities, refresh, and independent delete state. Fake service tests cover successful, failed, and empty loads, filtering, debounce, pagination, stale responses, sort changes, and delete outcomes.
+
+How to verify: `dart format` on the changed Dart files, `flutter analyze`, and `flutter test` (all passed).
 
 ## 7. Notes for teammates
 
@@ -269,20 +299,21 @@ How to verify: `flutter analyze` and `flutter test` (both passed; 22 tests).
 
 ## 8. Open questions
 
-CookieRequest's GET method decodes JSON but does not expose the HTTP status. An empty 404 response from the upcoming-submissions endpoint therefore becomes a decode failure and is mapped to the generic Indonesian API error rather than being identified as a 404.
+CookieRequest's GET method decodes JSON but does not expose the HTTP status. The current-challenge endpoint's JSON `{"detail": "No active challenge."}` is handled as `null`; an empty 404 response from the upcoming-submissions endpoint still becomes a decode failure and is mapped to the generic Indonesian API error rather than being identified as a 404.
 
 ## 9. Status / handoff
 
 - Branch: `wskv/weekly-challenge`.
 - F1: complete; contract-driven models and focused model tests are in place.
 - F2: complete; challenge HTTP service, localized exceptions, and parser tests are in place.
-- F3 is next. No providers or screens have started.
-- Known limitation: CookieRequest does not expose GET status codes, so an empty-body 404 cannot be distinguished from malformed JSON.
+- F3: complete; list and detail providers and fake-service tests are in place.
+- F4 is next. No Weekly Challenge UI has started.
+- Known limitation: CookieRequest does not expose GET status codes, so an empty-body submissions 404 cannot be distinguished from malformed JSON.
 
 ## 10. AI disclosure
 
 Tools: GitHub Copilot agent.
 
-AI-generated: model implementations, model tests, and this README.
+AI-generated: model and API service implementations, providers, tests, and this README.
 
 Manual fixes by author: <fill in>

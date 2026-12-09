@@ -133,8 +133,18 @@ class ChallengeApiService {
     return _getJson('', queryParameters: parameters);
   }
 
-  /// Fetches the current challenge.
-  Future<Map<String, dynamic>> fetchCurrentChallenge() => _getJson('current/');
+  /// Fetches the current challenge, or `null` when none is active.
+  Future<Map<String, dynamic>?> fetchCurrentChallenge() async {
+    try {
+      return await _getJson('current/');
+    } on ChallengeApiException catch (error) {
+      if (error.statusCode == 404 &&
+          error.message == ChallengeStrings.noActiveChallenge) {
+        return null;
+      }
+      rethrow;
+    }
+  }
 
   /// Fetches create, change, and delete capabilities.
   Future<Map<String, dynamic>> fetchCapabilities() => _getJson('capabilities/');

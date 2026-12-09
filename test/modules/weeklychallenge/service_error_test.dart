@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/modules/weeklychallenge/challenge_strings.dart';
 import 'package:minlife_mobile/modules/weeklychallenge/data/challenge_api_service.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 void main() {
   group('ChallengeApiException.fromResponse', () {
@@ -86,10 +88,29 @@ void main() {
     expect(exception.message, ChallengeStrings.noActiveChallenge);
   });
 
+  test(
+    'returns null when the current-challenge endpoint has no active item',
+    () async {
+      final apiClient = ApiClient(baseUri: Uri.parse('https://example.test'));
+      addTearDown(apiClient.close);
+      final service = ChallengeApiService(
+        _NoActiveChallengeRequest(),
+        apiClient,
+      );
+
+      expect(await service.fetchCurrentChallenge(), isNull);
+    },
+  );
+
   test('maps network failures to the shared connection message', () {
     final exception = ChallengeApiException.network(Exception('offline'));
 
     expect(exception.message, ChallengeStrings.errorNetwork);
     expect(exception.cause, isA<Exception>());
   });
+}
+
+class _NoActiveChallengeRequest extends CookieRequest {
+  @override
+  Future<dynamic> get(String url) async => {'detail': 'No active challenge.'};
 }
