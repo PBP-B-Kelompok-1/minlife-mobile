@@ -140,6 +140,7 @@ class CommentCard extends StatefulWidget {
     required this.comment,
     required this.onReplySubmitted,
     required this.onDelete,
+    this.onVote,
     this.isReply = false,
   });
 
@@ -147,6 +148,7 @@ class CommentCard extends StatefulWidget {
   final Future<void> Function(String commentId, String content)
   onReplySubmitted;
   final Future<void> Function(String commentId) onDelete;
+  final Future<void> Function(String commentId, int voteValue)? onVote;
   final bool isReply;
 
   @override
@@ -292,7 +294,14 @@ class _CommentCardState extends State<CommentCard> {
                 ),
                 Row(
                   children: [
-                    VoteControl(count: comment.voteCount),
+                    VoteControl(
+                      count: comment.voteCount,
+                      userVoteValue: comment.userVoteValue,
+                      onVote: widget.onVote == null
+                          ? null
+                          : (voteValue) =>
+                                widget.onVote!(comment.id, voteValue),
+                    ),
                     TextButton.icon(
                       onPressed: () async {
                         if (!_replying && !await requireLogin(context)) {
@@ -327,6 +336,7 @@ class _CommentCardState extends State<CommentCard> {
                     isReply: true,
                     onReplySubmitted: widget.onReplySubmitted,
                     onDelete: widget.onDelete,
+                    onVote: widget.onVote,
                   ),
                   const SizedBox(height: 12),
                 ],

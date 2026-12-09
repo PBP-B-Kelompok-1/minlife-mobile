@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/rich_content.dart';
+import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
 import 'package:minlife_mobile/modules/users/user_ui/user_avatar.dart';
 
 class PostCard extends StatelessWidget {
@@ -12,6 +13,7 @@ class PostCard extends StatelessWidget {
     this.onTap,
     required this.onDelete,
     this.onChanged,
+    this.onVote,
     this.isTappable = true,
   });
 
@@ -19,6 +21,7 @@ class PostCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Future<void> Function() onDelete;
   final VoidCallback? onChanged;
+  final Future<void> Function(int voteValue)? onVote;
   final bool isTappable;
 
   @override
@@ -138,7 +141,11 @@ class PostCard extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  VoteControl(count: post.voteCount),
+                  VoteControl(
+                    count: post.voteCount,
+                    userVoteValue: post.userVoteValue,
+                    onVote: onVote,
+                  ),
                   const SizedBox(width: 12),
                   PostAction(
                     icon: Icons.chat_bubble_outline_rounded,
@@ -232,32 +239,108 @@ class PostAvatar extends StatelessWidget {
   );
 }
 
-class VoteControl extends StatelessWidget {
-  const VoteControl({super.key, required this.count});
+class VoteControl extends StatefulWidget {
+  const VoteControl({
+    super.key,
+    required this.count,
+    this.userVoteValue = 0,
+    this.onVote,
+  });
 
   final int count;
+  final int userVoteValue;
+  final Future<void> Function(int voteValue)? onVote;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      border: Border.all(color: AppColors.secondary, width: 1.5),
-      borderRadius: BorderRadius.circular(AppTheme.radius),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          onPressed: () {},
-          icon: const Icon(Icons.keyboard_arrow_up_rounded),
-        ),
-        Text('$count'),
-        IconButton(
-          onPressed: () {},
-          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-        ),
-      ],
-    ),
-  );
+  State<VoteControl> createState() => _VoteControlState();
+}
+
+class _VoteControlState extends State<VoteControl> {
+  late int _count;
+  late int _userVoteValue;
+  bool _voting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = widget.count;
+    _userVoteValue = widget.userVoteValue;
+  }
+
+  @override
+  void didUpdateWidget(covariant VoteControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.count != widget.count ||
+        oldWidget.userVoteValue != widget.userVoteValue) {
+      _count = widget.count;
+      _userVoteValue = widget.userVoteValue;
+    }
+  }
+
+  Future<void> _vote(int voteValue) async {
+    if (_voting || widget.onVote == null) return;
+    if (!await requireLogin(context)) return;
+
+    final previousVote = _userVoteValue;
+    final nextVote = previousVote == voteValue ? 0 : voteValue;
+    setState(() {
+      _voting = true;
+      _count = _count - previousVote + nextVote;
+      _userVoteValue = nextVote;
+    });
+
+    try {
+      await widget.onVote!(voteValue);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _count = widget.count;
+          _userVoteValue = widget.userVoteValue;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _voting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final upvoted = _userVoteValue == 1;
+    final downvoted = _userVoteValue == -1;
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.secondary, width: 1.5),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Upvote',
+            onPressed: _voting || widget.onVote == null
+                ? null
+                : () => _vote(1),
+            icon: Icon(
+              Icons.keyboard_arrow_up_rounded,
+              color: upvoted ? AppColors.success : null,
+            ),
+          ),
+          Text('$_count'),
+          IconButton(
+            tooltip: 'Downvote',
+            onPressed: _voting || widget.onVote == null
+                ? null
+                : () => _vote(-1),
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: downvoted ? AppColors.danger : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class PostAction extends StatelessWidget {
