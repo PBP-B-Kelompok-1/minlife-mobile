@@ -6,6 +6,8 @@ import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
+import 'package:minlife_mobile/modules/announcements/data/announcements_repository.dart';
+import 'package:minlife_mobile/modules/announcements/models/announcement.dart';
 import 'package:minlife_mobile/modules/posts/data/quotes_repository.dart';
 import 'package:minlife_mobile/modules/posts/data/quotes_api_service.dart';
 import 'package:minlife_mobile/modules/posts/models/quote.dart';
@@ -46,11 +48,7 @@ class _FrontpageState extends State<Frontpage> {
             children: [
               const RandomQuote(),
               const SizedBox(height: 8),
-              const LatestAnnouncement(
-                title: 'Welcome to Minlife Community',
-                message: 'Share small, thoughtful steps toward a more intentional life.',
-                date: '4 Dec 2026',
-              ),
+              const LatestAnnouncement(),
               const SizedBox(height: 24),
               PostsFeed(key: _postsFeedKey),
             ],
@@ -256,81 +254,104 @@ class _QuoteView extends StatelessWidget {
   }
 }
 
-class LatestAnnouncement extends StatelessWidget {
-  const LatestAnnouncement({
-    super.key,
-    required this.title,
-    required this.message,
-    required this.date,
-  });
+class LatestAnnouncement extends StatefulWidget {
+  const LatestAnnouncement({super.key});
 
-  final String title;
-  final String message;
-  final String date;
+  @override
+  State<LatestAnnouncement> createState() => _LatestAnnouncementState();
+}
+
+class _LatestAnnouncementState extends State<LatestAnnouncement> {
+  late final Future<AnnouncementPage> _announcementsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _announcementsFuture = AnnouncementsRepository(context.read<ApiClient>())
+        .list(sort: AnnouncementSort.newest, page: 1);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
-      child: InkWell(
-        onTap: () {},
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'LATEST ANNOUNCEMENTS',
-                style: textTheme.labelMedium?.copyWith(
-                  color: AppColors.tertiary,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: .8,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
+    return FutureBuilder<AnnouncementPage>(
+      future: _announcementsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done ||
+            snapshot.hasError ||
+            snapshot.data?.results.isEmpty != false) {
+          return const SizedBox.shrink();
+        }
+
+        final announcement = snapshot.data!.results.first;
+        final textTheme = Theme.of(context).textTheme;
+        return Card(
+          child: InkWell(
+            onTap: () => context.pushNamed(
+              'announcement-detail',
+              pathParameters: {'id': announcement.id},
+            ),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: textTheme.headlineSmall),
-                        const SizedBox(height: 3),
-                        Text(
-                          message,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.tertiary,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    'LATEST ANNOUNCEMENTS',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: AppColors.tertiary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .8,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  const SizedBox(height: 12),
+                  Row(
                     children: [
-                      Text(
-                        date,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.tertiary,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              announcement.title,
+                              style: textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              announcement.content,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.tertiary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.tertiary,
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            announcement.displayDate,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppColors.tertiary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.tertiary,
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
