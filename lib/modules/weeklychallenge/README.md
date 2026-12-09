@@ -26,12 +26,23 @@ lib/modules/weeklychallenge/
 ├── state/
 │   ├── challenge_detail_provider.dart
 │   ├── challenge_list_provider.dart
-│   └── challenge_provider_status.dart
+│   ├── challenge_provider_status.dart
+│   └── current_challenge_provider.dart
 ├── ui/
+│   ├── challenge_list_page.dart
+│   └── current_challenge_page.dart
 └── widgets/
+    ├── badge_tile.dart
+    ├── challenge_card.dart
+    ├── challenge_status_chip.dart
+    ├── empty_state.dart
+    ├── error_state.dart
+    ├── loading_indicator.dart
+    ├── submission_tile.dart
+    └── task_timeline.dart
 ```
 
-The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies the data models, F2 supplies the API service and localized API exceptions, and F3 supplies list/detail state providers. Later units add screens and widgets. Route wiring uses the existing Provider package.
+The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies the data models, F2 supplies the API service and localized API exceptions, F3 supplies list/detail state providers, F4a adds the current-challenge screen, and F4b adds the challenge list screen. The existing Provider package is used for route-scoped providers.
 
 ## 3. API used
 
@@ -290,6 +301,49 @@ What and why: Added list state with status filtering, a 400 ms debounced search,
 
 How to verify: `dart format` on the changed Dart files, `flutter analyze`, and `flutter test` (all passed).
 
+### F4a - Current challenge screen
+
+Date: 2026-12-09
+
+Suggested commit message: `feat(weeklychallenge): add current challenge screen`
+
+Files changed:
+
+- `lib/modules/weeklychallenge/state/current_challenge_provider.dart`
+- `lib/modules/weeklychallenge/ui/current_challenge_page.dart`
+- `lib/modules/weeklychallenge/widgets/badge_tile.dart`
+- `lib/modules/weeklychallenge/widgets/challenge_status_chip.dart`
+- `lib/modules/weeklychallenge/widgets/empty_state.dart`
+- `lib/modules/weeklychallenge/widgets/error_state.dart`
+- `lib/modules/weeklychallenge/widgets/loading_indicator.dart`
+- `lib/modules/weeklychallenge/widgets/submission_tile.dart`
+- `lib/modules/weeklychallenge/widgets/task_timeline.dart`
+- `test/modules/weeklychallenge/current_challenge_page_test.dart`
+- `lib/modules/weeklychallenge/routes.dart` (current-challenge route applied by the author)
+- `lib/modules/weeklychallenge/README.md`
+
+What and why: Added current-challenge state, an empty-state result for no active challenge, a three-submission score preview, capability loading, and the responsive current-challenge screen with reusable presentation widgets. Widget tests cover loading, error/retry, empty, success, and narrow-width layout. The author applied the current-challenge route.
+
+How to verify: `dart format` on the changed Dart files, `flutter analyze`, and `flutter test`.
+
+### F4b - Challenge list screen
+
+Date: 2026-12-09
+
+Suggested commit message: `feat(weeklychallenge): add challenge list screen`
+
+Files changed:
+
+- `lib/modules/weeklychallenge/ui/challenge_list_page.dart`
+- `lib/modules/weeklychallenge/widgets/challenge_card.dart`
+- `test/modules/weeklychallenge/challenge_list_page_test.dart`
+- `lib/modules/weeklychallenge/routes.dart` (challenge-list route applied by the author)
+- `lib/modules/weeklychallenge/README.md`
+
+What and why: Added status filter chips, provider-debounced search, refresh, load-more progress, regular challenge cards, and non-tappable teaser cards. The create FAB is omitted because the create form route is not available yet. The `challenge-list` route contents are supplied for the author to apply.
+
+How to verify: `dart format` on the changed Dart files; `flutter analyze` and `flutter test` passed.
+
 ## 7. Notes for teammates
 
 - The Posts owner must implement a real multipart create flow with title, content, tag UUIDs, and `challenge_image`; the image is required when the Weekly Challenge tag is present. The tag cannot be added or removed on edit.
@@ -299,7 +353,9 @@ How to verify: `dart format` on the changed Dart files, `flutter analyze`, and `
 
 ## 8. Open questions
 
-CookieRequest's GET method decodes JSON but does not expose the HTTP status. The current-challenge endpoint's JSON `{"detail": "No active challenge."}` is handled as `null`; an empty 404 response from the upcoming-submissions endpoint still becomes a decode failure and is mapped to the generic Indonesian API error rather than being identified as a 404.
+- The create form route is not implemented yet, so the create FAB remains hidden even when `can_create` is true.
+- The `challenge-detail` named route will be added in F4c; regular list-card detail actions target that route.
+- CookieRequest's GET method decodes JSON but does not expose the HTTP status. The current-challenge endpoint's JSON `{"detail": "No active challenge."}` is handled as `null`; an empty 404 response from the upcoming-submissions endpoint still becomes a decode failure and is mapped to the generic Indonesian API error rather than being identified as a 404.
 
 ## 9. Status / handoff
 
@@ -307,7 +363,9 @@ CookieRequest's GET method decodes JSON but does not expose the HTTP status. The
 - F1: complete; contract-driven models and focused model tests are in place.
 - F2: complete; challenge HTTP service, localized exceptions, and parser tests are in place.
 - F3: complete; list and detail providers and fake-service tests are in place.
-- F4 is next. No Weekly Challenge UI has started.
+- F4a: complete; the author applied the current-challenge route.
+- F4b: list screen and tests are implemented; the author will apply the `challenge-list` route from the handoff.
+- F4c has not started.
 - Known limitation: CookieRequest does not expose GET status codes, so an empty-body submissions 404 cannot be distinguished from malformed JSON.
 
 ## 10. AI disclosure
