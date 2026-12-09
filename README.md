@@ -31,7 +31,9 @@ https://clement-kevin-minlifecommunity.pws.cs.ui.ac.id
 [Github releases](https://github.com/PBP-B-Kelompok-1/minlife-mobile/releases/)
 
 #### Video Promosi
-[Google drive](https://drive.google.com/file/d/1emxidFskEI4VvUcNKH-ShxMrKTLJMvbW/view?usp=drivesdk)
+[Tonton video promosi di Google Drive](https://drive.google.com/file/d/1emxidFskEI4VvUcNKH-ShxMrKTLJMvbW/view?usp=drivesdk)
+
+![Pratinjau video promosi Minlife Community, menampilkan versi website dan Android](docs/images/minlife-promo-preview.png)
 
 ---
 
@@ -91,7 +93,7 @@ tetapi mempertahankan Badge dan riwayat UserBadge yang sudah diperoleh.
 Halaman direktori, leaderboard, form create/edit, task-row, dan konfirmasi delete
 mendukung HTMX 2.0.4 dengan fallback penuh ke request HTML biasa. Dokumentasi
 teknis dan penjelasan implementasi tersedia di
-[`weeklychallenge/README.md`](weeklychallenge/README.md).
+[README Weekly Challenge](lib/modules/weeklychallenge/README.md).
 
 ## Peran user
 User terbagi menjadi dua kategori:
