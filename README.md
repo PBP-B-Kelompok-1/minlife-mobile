@@ -27,8 +27,11 @@ https://clement-kevin-minlifecommunity.pws.cs.ui.ac.id
 #### Figma
 [Desain Minlife Mobile](https://www.figma.com/design/ptn4Y1sG1rTsRl7YrGrf7C/Minlife-Mobile?node-id=0-1)
 
-#### APK Download (Bitrise)
-Tautan unduh Bitrise dan GitHub Release menyusul setelah APK kelompok dibangun.
+#### APK Releases (Github)
+[Github releases](https://github.com/PBP-B-Kelompok-1/minlife-mobile/releases/)
+
+#### Video Promosi
+[Google drive](https://drive.google.com/file/d/1emxidFskEI4VvUcNKH-ShxMrKTLJMvbW/view?usp=drivesdk)
 
 ---
 

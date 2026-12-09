@@ -36,7 +36,9 @@ class BasePage extends StatelessWidget {
 }
 
 class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const BaseAppBar({super.key});
+  const BaseAppBar({super.key, this.showBackButton = false});
+
+  final bool showBackButton;
 
   static const _height = 68.0;
   static const _inset = 10.0;
@@ -56,6 +58,19 @@ class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
             primary: false,
             toolbarHeight: _height,
             automaticallyImplyLeading: false,
+            leading: showBackButton
+                ? IconButton(
+                    tooltip: 'Back',
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.goNamed('home');
+                      }
+                    },
+                    icon: const Icon(Icons.arrow_back),
+                  )
+                : null,
             titleSpacing: 28,
             actionsPadding: const EdgeInsetsDirectional.only(end: 14),
             elevation: 3,
@@ -163,8 +178,7 @@ class BaseDrawer extends StatelessWidget {
                             ),
                             actions: [
                               TextButton(
-                                onPressed: () =>
-                                    Navigator.pop(dialogContext),
+                                onPressed: () => Navigator.pop(dialogContext),
                                 child: const Text('Not now'),
                               ),
                               TextButton(
