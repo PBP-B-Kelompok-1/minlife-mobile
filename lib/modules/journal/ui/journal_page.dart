@@ -299,7 +299,7 @@ class _JournalPageState extends State<JournalPage> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  entry.isPublic ? 'Public' : 'Private',
+                  'Private',
                   style: const TextStyle(color: Colors.white, fontSize: 12),
                 ),
               ),

@@ -43,6 +43,7 @@ dependencies:
   url_launcher: ^6.3.3
   vsc_quill_delta_to_html: ^1.0.5
   flutter_html: ^3.0.0
+  flutter_quill_delta_from_html: ^1.5.3
 
 dependency_overrides:
   # flutter_html has a bug that has been unresolved for months: https://github.com/Sub6Resources/flutter_html/issues/1522
