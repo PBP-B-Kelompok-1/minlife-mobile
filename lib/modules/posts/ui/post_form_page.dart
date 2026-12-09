@@ -60,7 +60,6 @@ class _PostFormPageState extends State<PostFormPage> {
   Widget build(BuildContext context) {
     final isChallenge = _tags.contains('weekly challenge');
     return BasePage(
-      appBar: BaseAppBar(),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 800),

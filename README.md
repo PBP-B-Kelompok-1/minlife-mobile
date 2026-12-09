@@ -25,10 +25,10 @@ Target pengguna adalah siapa saja yang berminat menghilangkan beban pikiran (dec
 https://clement-kevin-minlifecommunity.pws.cs.ui.ac.id 
 
 #### Figma
-**in progress!**
+[Desain Minlife Mobile](https://www.figma.com/design/ptn4Y1sG1rTsRl7YrGrf7C/Minlife-Mobile?node-id=0-1)
 
 #### APK Download (Bitrise)
-**in progress!**
+Tautan unduh Bitrise dan GitHub Release menyusul setelah APK kelompok dibangun.
 
 ---
 
@@ -50,22 +50,11 @@ Setiap user dapat mengedit dan menghapus post atau komentar yang ia post. Modera
 
 #### Announcement (Enzo Susilo - 2506584382)
 
-Modul Announcements menyediakan pengumuman resmi komunitas melalui halaman list dan
-detail publik. Pengguna dapat mencari berdasarkan judul atau isi serta mengurutkan data
-berdasarkan waktu pembuatan terbaru atau terlama.
+Modul Announcements menampilkan pengumuman resmi dari API Django. Daftar dan detail terbuka untuk semua pengguna. Daftar mendukung pencarian judul dan isi, urutan terbaru atau terlama, dan pagination.
 
-Moderator dengan Django permission yang sesuai dapat membuat, mengubah, dan menghapus
-announcement. Read, search, sorting, detail, serta modal CRUD menggunakan HTMX agar
-konten dapat diperbarui tanpa full-page reload, dengan halaman HTML biasa sebagai
-fallback.
+Moderator dengan izin Django yang sesuai dapat menambah, mengubah, dan menghapus pengumuman di Android. Form menampilkan konfirmasi lewat snackbar. Pengguna yang login dapat memilih menerima push lewat Firebase Cloud Messaging di perangkat Android. Mengetuk push membuka detail pengumuman.
 
-User yang login dapat mengaktifkan system notification Firebase Cloud Messaging pada
-masing-masing browser. Setelah announcement berhasil disimpan, Django mengirim push ke
-device yang sudah berlangganan, kecuali device milik creator. Klik notifikasi membuka
-detail announcement terkait.
-
-Dokumentasi teknis tersedia di
-[`announcements/README.md`](announcements/README.md).
+Panduan API, setup Firebase, dan skenario uji tersedia di [README Announcements](lib/modules/announcements/README.md).
 
 #### Personal goals (Qisthan Albani Fasyah - 2506621434)
 Setiap user mendapatkan sebuah menu jurnal berisi kalender. Setiap tanggal pada kalender dapat ditekan untuk memunculkan modal berisi text editor untuk dituliskan status hari ini.
@@ -117,3 +106,18 @@ Moderator adalah user yang dipercayai untuk mengatur komunitas, seperti menghapu
 
 ## Integrasi dengan Website Django
 Memanfaatkan PWS sebagai hosting platform, [website Django](https://clement-kevin-minlifecommunity.pws.cs.ui.ac.id) akan digunakan sebagai backend dari aplikasi ini. Penampilan dan upload konten akan dilakukan melalui Django REST Framework yang diimplementasikan di website Django tersebut. Database yang digunakan sama, sehingga data yang muncul di kedua platform tersinkronisasi. Para pengguna akan mendapatkan pengalaman yang _seamless_ setiap bertransisi dari desktop ke aplikasi mobile.
+
+## Menjalankan aplikasi
+
+Gunakan Flutter versi yang dipakai workflow CI. Jalankan perintah berikut dari root repositori untuk preview Chrome dengan data PWS.
+
+```sh
+flutter pub get
+flutter run -d chrome
+```
+
+Untuk Android, cek perangkat dengan `flutter devices`, lalu jalankan `flutter run -d <device-id>`. Ikuti [panduan Firebase Announcements](lib/modules/announcements/README.md#setup-notifikasi-firebase-di-android) bila ingin menguji push pada perangkat.
+
+## Penggunaan AI
+
+Untuk Announcements, Enzo menggunakan OpenAI Codex untuk memahami brief, membandingkan Figma dengan tampilan Flutter, membantu implementasi dan integrasi API, serta menyusun tes dan dokumentasi. Prompt mengacu ke alur tutorial PBP, struktur modul Posts, dan kontrak Django. Analisis dan tes otomatis memeriksa kode, sedangkan CRUD dan pengiriman push tetap perlu diuji di perangkat dengan akun dan konfigurasi Firebase tim. [Catatan AI pada modul Announcements](lib/modules/announcements/README.md#penggunaan-ai)
