@@ -35,9 +35,9 @@ class _ProfilePageState extends State<ProfilePage> {
   late Future<UserProfile> _future;
   bool _showAllBadges = false;
   bool _followBusy = false;
+  bool _logoutBusy = false;
 
   var _postsRefreshToken = 0;
-  bool _logoutBusy = false;
 
   @override
   void initState() {
