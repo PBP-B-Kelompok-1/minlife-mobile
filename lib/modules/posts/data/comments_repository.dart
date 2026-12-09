@@ -45,6 +45,13 @@ class CommentsRepository {
     return commentId;
   }
 
+  Future<void> voteComment({
+    required String commentId,
+    required int voteValue,
+  }) async {
+    await _service.voteComment(commentId: commentId, voteValue: voteValue);
+  }
+
   Future<void> deleteComment({
     required String postId,
     required String commentId,

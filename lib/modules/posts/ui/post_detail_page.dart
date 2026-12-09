@@ -62,9 +62,20 @@ class _PostDetailPageState extends State<PostDetailPage> {
     if (mounted) _reload();
   }
 
+  Future<void> _votePost(int voteValue) async {
+    await _postsRepository.votePost(widget.postId, voteValue);
+  }
+
   Future<void> _deletePost() async {
     await _postsRepository.deletePost(widget.postId);
     if (mounted) context.pop();
+  }
+
+  Future<void> _voteComment(String commentId, int voteValue) async {
+    await _commentsRepository.voteComment(
+      commentId: commentId,
+      voteValue: voteValue,
+    );
   }
 
   Future<void> _deleteComment(String commentId) async {
@@ -110,6 +121,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                 PostCard(
                   post: detail.post,
                   onChanged: _reload,
+                  onVote: _votePost,
                   onDelete: _deletePost,
                   isTappable: false,
                 ),
@@ -132,6 +144,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     onReplySubmitted: (commentId, content) =>
                         _addComment(content, replyToCommentId: commentId),
                     onDelete: _deleteComment,
+                    onVote: _voteComment,
                   ),
                   const SizedBox(height: 16),
                 ],

@@ -128,6 +128,9 @@ class _PostsFeedState extends State<PostsFeed> {
             PostCard(
               post: post,
               onChanged: _reload,
+              onVote: (voteValue) async {
+                await _repository.votePost(post.id, voteValue);
+              },
               onDelete: () async {
                 await _repository.deletePost(post.id);
                 if (mounted) _reload();

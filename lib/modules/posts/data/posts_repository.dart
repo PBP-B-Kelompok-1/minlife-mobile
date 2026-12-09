@@ -79,6 +79,9 @@ class PostsRepository {
     ),
   );
 
+  Future<void> votePost(String postId, int voteValue) =>
+      _service.votePost(postId, voteValue);
+
   Future<void> deletePost(String postId) => _service.deletePost(postId);
 
   Post _postFromResponse(Map<String, dynamic> response) {

@@ -18,6 +18,19 @@ class CommentsApiService {
     body: {'content': content, 'replies_to_comment': ?replyToCommentId},
   );
 
+  Future<Map<String, dynamic>> voteComment({
+    required String commentId,
+    required int voteValue,
+  }) {
+    if (voteValue != 1 && voteValue != -1) {
+      throw ArgumentError.value(voteValue, 'voteValue', 'Must be 1 or -1.');
+    }
+    return _apiClient.postJson(
+      '/api/v1/posts/comments/$commentId/vote',
+      body: {'vote_value': voteValue},
+    );
+  }
+
   Future<void> deleteComment({
     required String postId,
     required String commentId,
