@@ -39,6 +39,7 @@ class _FrontpageState extends State<Frontpage> {
         },
         icon: const Icon(Icons.add),
         label: const Text('Create'),
+        backgroundColor: Theme.of(context).colorScheme.secondary,
       ),
       body: Center(
         child: ConstrainedBox(
