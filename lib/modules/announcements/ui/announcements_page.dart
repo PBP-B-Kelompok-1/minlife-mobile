@@ -214,32 +214,41 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (access.canCreate || notificationButton != null) ...[
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const horizontalGap = 12.0;
+              final sideBySide =
+                  constraints.maxWidth >= 600 &&
+                  MediaQuery.textScalerOf(context).scale(18) <= 24;
+              final buttonWidth = sideBySide
+                  ? (constraints.maxWidth - horizontalGap) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: horizontalGap,
+                runSpacing: 11,
                 children: [
                   if (access.canCreate)
-                    FilledButton(
-                      style: actionStyle,
-                      onPressed: _openForm,
-                      child: const Text('Add Announcement'),
+                    SizedBox(
+                      width: buttonWidth,
+                      child: FilledButton(
+                        style: actionStyle,
+                        onPressed: _openForm,
+                        child: const Text('Add Announcement'),
+                      ),
                     ),
-                  if (access.canCreate && notificationButton != null)
-                    const SizedBox(height: 11),
                   if (notificationButton != null)
-                    pushAvailable
-                        ? notificationButton
-                        : Tooltip(
-                            message:
-                                'Push notifications are available on Android.',
-                            child: notificationButton,
-                          ),
+                    SizedBox(
+                      width: buttonWidth,
+                      child: pushAvailable
+                          ? notificationButton
+                          : Tooltip(
+                              message: 'Push notifications are available on Android.',
+                              child: notificationButton,
+                            ),
+                    ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
           const SizedBox(height: 14),
         ],

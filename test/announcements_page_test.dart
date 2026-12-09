@@ -148,7 +148,9 @@ void main() {
     for (final (screenWidth, buttonWidth) in [
       (320.0, 280.0),
       (420.0, 380.0),
-      (912.0, 380.0),
+      (540.0, 500.0),
+      (768.0, 354.0),
+      (1440.0, 354.0),
     ]) {
       tester.view.physicalSize = Size(screenWidth, 760);
       await tester.pumpAndSettle();
