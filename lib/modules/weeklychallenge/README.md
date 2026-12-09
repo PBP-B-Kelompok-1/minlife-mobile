@@ -27,7 +27,7 @@ lib/modules/weeklychallenge/
 └── widgets/
 ```
 
-The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies the data models. Later units add the API service, providers, screens, and widgets. Providers will be route-scoped and use the existing Provider package.
+The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies the data models, and F2 supplies the API service and localized API exceptions. Later units add providers, screens, and widgets. Providers will be route-scoped and use the existing Provider package.
 
 ## 3. API used
 
@@ -61,7 +61,7 @@ Ordinary list item:
 
 ```json
 {
-  "id": 5,
+  "id": 1,
   "title": "Digital reset",
   "week_start": "2026-11-16",
   "week_end": "2026-11-22",
@@ -69,7 +69,7 @@ Ordinary list item:
   "upvote_threshold": 10,
   "submission_count": 3,
   "badge": {
-    "id": 6,
+    "id": 4,
     "name": "Digital reset Badge",
     "description": "Selesaikan challenge: Digital reset",
     "icon_url": ""
@@ -95,34 +95,48 @@ Full detail and current-challenge reads use the detail shape. A shortened exampl
 {
   "id": 1,
   "title": "Open challenge",
-  "week_start": "2026-11-16",
-  "week_end": "2026-11-22",
+  "week_start": "<today minus 2 days, YYYY-MM-DD>",
+  "week_end": "<today plus 4 days, YYYY-MM-DD>",
   "status": "open",
   "upvote_threshold": 2,
   "submission_count": 2,
   "badge": {
-    "id": 4,
+    "id": "<badge id>",
     "name": "Open challenge badge",
-    "description": "Open challenge badge description",
+    "description": "<badge description>",
     "icon_url": ""
   },
   "background": "Open challenge background",
   "description": "Open challenge description",
   "goal": "Open challenge goal",
   "created_by": {
-    "id": "moderator-uuid",
+    "id": "<moderator UUID>",
     "username": "moderator-api-user"
   },
-  "created_at": "2026-11-18T10:00:00+07:00",
+  "created_at": "<ISO-8601 datetime with timezone>",
   "current_day": 3,
   "has_submitted": false,
   "tasks": [
     {
-      "id": 1,
+      "id": "<task id>",
       "day_number": 1,
-      "date": "2026-11-16",
+      "date": "<week_start, YYYY-MM-DD>",
       "title": "Open challenge task 1",
       "description": "Task description 1"
+    },
+    {
+      "id": "<task id>",
+      "day_number": 2,
+      "date": "<week_start plus 1 day, YYYY-MM-DD>",
+      "title": "Open challenge task 2",
+      "description": "Task description 2"
+    },
+    {
+      "id": "<task id>",
+      "day_number": 3,
+      "date": "<week_start plus 2 days, YYYY-MM-DD>",
+      "title": "Open challenge task 3",
+      "description": "Task description 3"
     }
   ],
   "is_teaser": false
@@ -145,13 +159,13 @@ A submission item is:
 {
   "id": 1,
   "score": 2,
-  "created_at": "2026-11-17T09:30:00+07:00",
+  "created_at": "<ISO-8601 datetime with timezone>",
   "user": {
-    "id": "user-uuid",
+    "id": "<user UUID>",
     "username": "submission-one"
   },
   "post": {
-    "id": "post-uuid",
+    "id": "<post UUID>",
     "title": "First submission",
     "image_url": "http://localhost/media/challenge_images/first.jpg"
   }
@@ -200,7 +214,7 @@ flutter test
 ## 5. Decisions
 
 - Models use handwritten `fromJson` factories to match existing repository style and avoid code generation.
-- The API service will use the existing Django session-cookie `CookieRequest` for reads and the `UsersApi` cookie-header pattern for methods it does not support.
+- The API service uses the existing Django session-cookie `CookieRequest` for reads and the `UsersApi` cookie-header pattern for methods it does not support.
 - Provider with route-scoped `ChangeNotifier` state is the planned state approach; no state-management package is added.
 - No response caching is planned, so refreshes reflect current challenge state and state handling remains straightforward.
 - Date-only contract fields are parsed with `DateTime.parse`; timezone-aware timestamps are parsed the same way and retain their represented instant.
@@ -230,6 +244,22 @@ What and why: Added handwritten models for teasers, full challenge responses, ba
 
 How to verify: `flutter analyze` and `flutter test`.
 
+### F2 - Challenge API service and error mapping
+
+Date: 2026-12-09
+
+Suggested commit message: `feat(weeklychallenge): add challenge API service`
+
+Files changed:
+
+- `lib/modules/weeklychallenge/data/challenge_api_service.dart`
+- `test/modules/weeklychallenge/service_error_test.dart`
+- `lib/modules/weeklychallenge/README.md`
+
+What and why: Added contract-path GET methods and POST/PUT/PATCH/DELETE writes with session-cookie headers. HTTP failures are converted to `ChallengeApiException` with `ChallengeStrings` messages; 400 field errors retain nested task errors, and empty successful write responses are not JSON-decoded. Pure helper tests cover status, field, detail, malformed-body, and network error mappings. The README detail example was corrected to preserve the contract's placeholder values.
+
+How to verify: `flutter analyze` and `flutter test` (both passed; 22 tests).
+
 ## 7. Notes for teammates
 
 - The Posts owner must implement a real multipart create flow with title, content, tag UUIDs, and `challenge_image`; the image is required when the Weekly Challenge tag is present. The tag cannot be added or removed on edit.
@@ -239,14 +269,15 @@ How to verify: `flutter analyze` and `flutter test`.
 
 ## 8. Open questions
 
-None currently known for F1. The supplied `challenge_strings.dart` provides the Indonesian copy needed for later UI work.
+CookieRequest's GET method decodes JSON but does not expose the HTTP status. An empty 404 response from the upcoming-submissions endpoint therefore becomes a decode failure and is mapped to the generic Indonesian API error rather than being identified as a 404.
 
 ## 9. Status / handoff
 
 - Branch: `wskv/weekly-challenge`.
 - F1: complete; contract-driven models and focused model tests are in place.
-- F2 is next. No service, provider, or screen work has started.
-- Known issues: none identified in F1.
+- F2: complete; challenge HTTP service, localized exceptions, and parser tests are in place.
+- F3 is next. No providers or screens have started.
+- Known limitation: CookieRequest does not expose GET status codes, so an empty-body 404 cannot be distinguished from malformed JSON.
 
 ## 10. AI disclosure
 
