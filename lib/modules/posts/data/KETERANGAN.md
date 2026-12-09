@@ -17,5 +17,5 @@ cookie; the shared `ApiClient` uses the headers maintained by `CookieRequest`
 after login.
 
 The tag catalog is available at `/api/v1/tags/` and is loaded through
-`PostsRepository.getTags()`. Weekly Challenge posts require an image, but image
-upload is not implemented in the mobile form yet.
+`PostsRepository.getTags()`. The post form uploads Weekly Challenge evidence as
+the multipart `challenge_image` field.
