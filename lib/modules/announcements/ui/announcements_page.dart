@@ -49,19 +49,32 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     if (widget.session != null) _access = _loadAccess();
   }
 
+  @override
+  void didUpdateWidget(covariant AnnouncementsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.session != oldWidget.session) {
+      _notificationsEnabled = false;
+      _access = widget.session == null ? null : _loadAccess();
+    }
+  }
+
   Future<AnnouncementCapabilities> _loadAccess() async {
-    final session = widget.session;
-    await session?.restore();
-    final accountId = session?.accountId;
-    final push = AnnouncementPush.instance;
-    _notificationsEnabled =
-        accountId != null &&
-        push != null &&
-        await push.isSubscribed(widget.repository, accountId);
-    if (session?.canLoadCapabilities == false) {
+    final session = widget.session!;
+    final repository = widget.repository;
+    await session.restore();
+    if (!session.loggedIn || !session.canLoadCapabilities) {
       return const AnnouncementCapabilities();
     }
-    return widget.repository.capabilities();
+    final accountId = session.accountId;
+    final push = AnnouncementPush.instance;
+    final notificationsEnabled =
+        accountId != null &&
+        push != null &&
+        await push.isSubscribed(repository, accountId);
+    if (mounted && identical(widget.session, session)) {
+      _notificationsEnabled = notificationsEnabled;
+    }
+    return repository.capabilities();
   }
 
   void _reloadAccess() {
@@ -309,7 +322,8 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   Widget build(BuildContext context) => FutureBuilder<AnnouncementCapabilities>(
     future: _access,
     builder: (context, access) => _buildPage(
-      access.connectionState == ConnectionState.done
+      widget.session?.loggedIn == true &&
+              access.connectionState == ConnectionState.done
           ? access.data ?? const AnnouncementCapabilities()
           : const AnnouncementCapabilities(),
       access.error,

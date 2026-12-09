@@ -102,6 +102,41 @@ void main() {
     expect(find.text('Add Announcement'), findsNothing);
   });
 
+  testWidgets(
+    'drops moderator actions when the route receives a guest session',
+    (tester) async {
+      final api = ApiClient(
+        client: MockClient((request) async {
+          final body = request.url.path.endsWith('/capabilities/')
+              ? '{"can_create":true}'
+              : '{"count":0,"results":[]}';
+          return http.Response(body, 200);
+        }),
+      );
+      addTearDown(api.close);
+      final repository = AnnouncementsRepository(api);
+
+      Future<void> showPage(AnnouncementSession session) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AnnouncementsPage(
+              repository: repository,
+              session: session,
+              sharedAccount: true,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await showPage(_ModeratorSession());
+      expect(find.text('Add Announcement'), findsOneWidget);
+
+      await showPage(_GuestSession());
+      expect(find.text('Add Announcement'), findsNothing);
+    },
+  );
+
   testWidgets('retries loading moderator permissions after a failed request', (
     tester,
   ) async {
