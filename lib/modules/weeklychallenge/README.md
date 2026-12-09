@@ -46,6 +46,8 @@ The base prefix is `/api/v1/challenges/`. Reads are public. Authenticated writes
 
 Both list and submissions use this pagination wrapper:
 
+Example values below are illustrative; field names, types and nullability follow API_CONTRACT.md.
+
 ```json
 {
   "count": 1,
@@ -59,7 +61,7 @@ Ordinary list item:
 
 ```json
 {
-  "id": 1,
+  "id": 5,
   "title": "Digital reset",
   "week_start": "2026-11-16",
   "week_end": "2026-11-22",
@@ -67,7 +69,7 @@ Ordinary list item:
   "upvote_threshold": 10,
   "submission_count": 3,
   "badge": {
-    "id": 4,
+    "id": 6,
     "name": "Digital reset Badge",
     "description": "Selesaikan challenge: Digital reset",
     "icon_url": ""
@@ -176,7 +178,7 @@ A create request uses the writable fields below (sample values follow the contra
 }
 ```
 
-The current-challenge endpoint has no active-challenge body `{"detail": "No active challenge."}`. The API has no submission-create route; tagged post creation is handled through the Posts integration. See [API_CONTRACT.md](./API_CONTRACT.md) for all field rules, pagination, validation, and error responses.
+When there is no active challenge, GET /api/v1/challenges/current/ returns 404 with {"detail": "No active challenge."}.
 
 ## 4. Run and test
 
