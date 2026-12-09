@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/modules/journal/data/journal_api.dart';
-import 'package:minlife_mobile/modules/journal/ui/html_to_delta.dart';
+import 'package:flutter_quill_delta_from_html/flutter_quill_delta_from_html.dart';
 import 'package:minlife_mobile/modules/journal/ui/journal_page.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -25,7 +25,6 @@ class _JournalEditorPageState extends State<JournalEditorPage> {
   bool _loading = true;
   bool _busy = false;
   bool _exists = false;
-  bool _isPublic = false;
   String _updated = '';
   String? _error;
 
@@ -47,9 +46,10 @@ class _JournalEditorPageState extends State<JournalEditorPage> {
       final entry = await _api.getEntry(widget.date);
       if (!mounted) return;
       setState(() {
-        _controller.document = Document.fromJson(htmlToDelta(entry.content));
+        _controller.document = Document.fromDelta(
+          HtmlToDelta().convert(entry.content),
+        );
         _exists = entry.exists;
-        _isPublic = entry.isPublic;
         _updated = entry.updated;
         _loading = false;
       });
@@ -96,7 +96,7 @@ class _JournalEditorPageState extends State<JournalEditorPage> {
       () => _api.saveEntry(
         widget.date,
         html,
-        _isPublic ? 'public' : 'private',
+        'private',
       ),
       'Entry tersimpan',
     );
@@ -211,24 +211,9 @@ class _JournalEditorPageState extends State<JournalEditorPage> {
           ),
         ),
         const SizedBox(height: 16),
-        const Text('Visibilitas'),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: soft,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Row(
-            children: [_choice('Private', false), _choice('Public', true)],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          _isPublic
-              ? 'Entry ini ditandai publik.'
-              : 'Hanya kamu yang bisa melihat entry ini.',
-          style: const TextStyle(color: gray, fontSize: 12),
+        const Text(
+          'Hanya kamu yang bisa melihat entry ini.',
+          style: TextStyle(color: gray, fontSize: 12),
         ),
         const SizedBox(height: 16),
         Row(
@@ -280,29 +265,6 @@ class _JournalEditorPageState extends State<JournalEditorPage> {
           style: TextStyle(
             color: active ? Colors.white : navy,
             fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _choice(String label, bool value) {
-    final active = _isPublic == value;
-
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(30),
-        onTap: () => setState(() => _isPublic = value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active ? navy : Colors.transparent,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(color: active ? Colors.white : gray),
           ),
         ),
       ),
