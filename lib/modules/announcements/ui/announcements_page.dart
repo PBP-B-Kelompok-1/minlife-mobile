@@ -82,11 +82,6 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   }
 
   Future<void> _signIn() async {
-    if (widget.sharedAccount) {
-      await context.pushNamed('login');
-      if (mounted) _reloadAccess();
-      return;
-    }
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => _SignInDialog(session: widget.session!),
@@ -248,7 +243,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
           ),
           const SizedBox(height: 14),
         ],
-        if (!session.loggedIn)
+        if (!widget.sharedAccount && !session.loggedIn)
           TextButton(onPressed: _signIn, child: const Text('Sign in')),
         if (session.loggedIn && !widget.sharedAccount)
           Align(

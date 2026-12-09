@@ -79,6 +79,29 @@ void main() {
     expect(tester.widget<IconButton>(next).onPressed, isNull);
   });
 
+  testWidgets('leaves sign-in to the shared menu for guests', (tester) async {
+    final api = ApiClient(
+      client: MockClient(
+        (_) async => http.Response('{"count":0,"results":[]}', 200),
+      ),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnnouncementsPage(
+          repository: AnnouncementsRepository(api),
+          session: _GuestSession(),
+          sharedAccount: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Announcements'), findsWidgets);
+    expect(find.text('Sign in'), findsNothing);
+    expect(find.text('Add Announcement'), findsNothing);
+  });
+
   testWidgets('retries loading moderator permissions after a failed request', (
     tester,
   ) async {
@@ -116,8 +139,36 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(permissionRequests, 2);
-    expect(find.text('Add Announcement'), findsOneWidget);
+    final addButton = find.widgetWithText(FilledButton, 'Add Announcement');
+    expect(addButton, findsOneWidget);
+
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final (screenWidth, buttonWidth) in [
+      (320.0, 280.0),
+      (420.0, 380.0),
+      (912.0, 380.0),
+    ]) {
+      tester.view.physicalSize = Size(screenWidth, 760);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(addButton).width, buttonWidth);
+    }
   });
+}
+
+class _GuestSession extends Fake implements AnnouncementSession {
+  @override
+  bool get loggedIn => false;
+
+  @override
+  String? get accountId => null;
+
+  @override
+  bool get canLoadCapabilities => false;
+
+  @override
+  Future<void> restore() async {}
 }
 
 class _ModeratorSession extends Fake implements AnnouncementSession {
