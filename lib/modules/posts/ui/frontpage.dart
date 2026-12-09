@@ -6,23 +6,40 @@ import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
+import 'package:minlife_mobile/modules/announcements/data/announcements_repository.dart';
+import 'package:minlife_mobile/modules/announcements/models/announcement.dart';
 import 'package:minlife_mobile/modules/posts/data/quotes_repository.dart';
 import 'package:minlife_mobile/modules/posts/data/quotes_api_service.dart';
 import 'package:minlife_mobile/modules/posts/models/quote.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_repository.dart';
+import 'package:provider/provider.dart';
+import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
 
 /// The community feed landing page.
-class Frontpage extends StatelessWidget {
+class Frontpage extends StatefulWidget {
   const Frontpage({super.key});
+
+  @override
+  State<Frontpage> createState() => _FrontpageState();
+}
+
+class _FrontpageState extends State<Frontpage> {
+  final _postsFeedKey = GlobalKey<_PostsFeedState>();
 
   @override
   Widget build(BuildContext context) {
     return BasePage(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.pushNamed('post-create'),
+        onPressed: () async {
+          if (!await requireLogin(context)) return;
+          if (!context.mounted) return;
+          final created = await context.pushNamed<bool>('post-create');
+          if (created == true) _postsFeedKey.currentState?._reload();
+        },
         icon: const Icon(Icons.add),
         label: const Text('Create'),
+        backgroundColor: Theme.of(context).colorScheme.secondary,
       ),
       body: Center(
         child: ConstrainedBox(
@@ -32,13 +49,9 @@ class Frontpage extends StatelessWidget {
             children: [
               const RandomQuote(),
               const SizedBox(height: 8),
-              const LatestAnnouncement(
-                title: 'Welcome to Minlife Community',
-                message: 'Share small, thoughtful steps toward a more intentional life.',
-                date: '4 Dec 2026',
-              ),
+              const LatestAnnouncement(),
               const SizedBox(height: 24),
-              const PostsFeed(),
+              PostsFeed(key: _postsFeedKey),
             ],
           ),
         ),
@@ -68,15 +81,9 @@ class _PostsFeedState extends State<PostsFeed> {
   @override
   void initState() {
     super.initState();
-    _apiClient = ApiClient();
+    _apiClient = context.read<ApiClient>();
     _repository = PostsRepository(PostsApiService(_apiClient), _apiClient);
     _postsFuture = _repository.getPosts();
-  }
-
-  @override
-  void dispose() {
-    _apiClient.close();
-    super.dispose();
   }
 
   void _reload() => setState(() {
@@ -117,7 +124,17 @@ class _PostsFeedState extends State<PostsFeed> {
       return Column(
         children: [
           for (final post in visiblePosts) ...[
-            PostCard(post: post),
+            PostCard(
+              post: post,
+              onChanged: _reload,
+              onVote: (voteValue) async {
+                await _repository.votePost(post.id, voteValue);
+              },
+              onDelete: () async {
+                await _repository.deletePost(post.id);
+                if (mounted) _reload();
+              },
+            ),
             const SizedBox(height: 24),
           ],
           if (hasMorePosts)
@@ -165,10 +182,7 @@ class RandomQuote extends StatefulWidget {
   const RandomQuote({super.key});
 
   // yeah i wont make a factory for this, we only use this endpoint once
-  static const String _quotesEndpoint = String.fromEnvironment(
-    'API_QUOTES_URL',
-    defaultValue: quotesApiUrl,
-  );
+  static const String _quotesEndpoint = quotesApiUrl;
 
   @override
   State<RandomQuote> createState() => _RandomQuoteState();
@@ -241,81 +255,104 @@ class _QuoteView extends StatelessWidget {
   }
 }
 
-class LatestAnnouncement extends StatelessWidget {
-  const LatestAnnouncement({
-    super.key,
-    required this.title,
-    required this.message,
-    required this.date,
-  });
+class LatestAnnouncement extends StatefulWidget {
+  const LatestAnnouncement({super.key});
 
-  final String title;
-  final String message;
-  final String date;
+  @override
+  State<LatestAnnouncement> createState() => _LatestAnnouncementState();
+}
+
+class _LatestAnnouncementState extends State<LatestAnnouncement> {
+  late final Future<AnnouncementPage> _announcementsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _announcementsFuture = AnnouncementsRepository(context.read<ApiClient>())
+        .list(sort: AnnouncementSort.newest, page: 1);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
-      child: InkWell(
-        onTap: () {},
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'LATEST ANNOUNCEMENTS',
-                style: textTheme.labelMedium?.copyWith(
-                  color: AppColors.tertiary,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: .8,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
+    return FutureBuilder<AnnouncementPage>(
+      future: _announcementsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done ||
+            snapshot.hasError ||
+            snapshot.data?.results.isEmpty != false) {
+          return const SizedBox.shrink();
+        }
+
+        final announcement = snapshot.data!.results.first;
+        final textTheme = Theme.of(context).textTheme;
+        return Card(
+          child: InkWell(
+            onTap: () => context.pushNamed(
+              'announcement-detail',
+              pathParameters: {'id': announcement.id},
+            ),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: textTheme.headlineSmall),
-                        const SizedBox(height: 3),
-                        Text(
-                          message,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.tertiary,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    'LATEST ANNOUNCEMENTS',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: AppColors.tertiary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .8,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  const SizedBox(height: 12),
+                  Row(
                     children: [
-                      Text(
-                        date,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.tertiary,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              announcement.title,
+                              style: textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              announcement.content,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: AppColors.tertiary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.tertiary,
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            announcement.displayDate,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppColors.tertiary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.tertiary,
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
