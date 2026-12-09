@@ -176,12 +176,6 @@ class PostCard extends StatelessWidget {
                       pathParameters: {'postId': post.id},
                     ),
                   ),
-                  const Spacer(),
-                  PostAction(
-                    icon: Icons.link_rounded,
-                    label: 'Share',
-                    onPressed: () {},
-                  ),
                 ],
               ),
             ],
