@@ -56,8 +56,8 @@ void main() {
                 'username': 'nara',
                 'avatar_url': '/media/avatars/nara.png',
                 'title': 'A thoughtful post',
-                'challenge_image_url': null,
-                'content': '<p>Hello</p>',
+                'challenge_image_url': '/media/challenges/week-1.png',
+                'content': '<p>Hello</p><img src="/media/posts/post.png">',
                 'tags': [
                   {'id': 'tag-id', 'title': 'minimalism'},
                 ],
@@ -87,6 +87,14 @@ void main() {
       expect(
         posts.single.avatarUrl,
         'https://api.example.test/media/avatars/nara.png',
+      );
+      expect(
+        posts.single.challengeImageUrl,
+        'https://api.example.test/media/challenges/week-1.png',
+      );
+      expect(
+        posts.single.content,
+        contains('src="https://api.example.test/media/posts/post.png"'),
       );
     },
   );

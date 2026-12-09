@@ -1,3 +1,4 @@
+import 'package:html/parser.dart' as html_parser;
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
@@ -99,6 +100,17 @@ class PostsRepository {
       if (value is String && value.isNotEmpty) {
         normalized[key] = _apiClient.resolveUrl(value).toString();
       }
+    }
+    final content = normalized['content'];
+    if (content is String && content.isNotEmpty) {
+      final fragment = html_parser.parseFragment(content);
+      for (final image in fragment.querySelectorAll('img[src]')) {
+        final source = image.attributes['src'];
+        if (source != null && source.isNotEmpty) {
+          image.attributes['src'] = _apiClient.resolveUrl(source).toString();
+        }
+      }
+      normalized['content'] = fragment.outerHtml;
     }
     return normalized;
   }
