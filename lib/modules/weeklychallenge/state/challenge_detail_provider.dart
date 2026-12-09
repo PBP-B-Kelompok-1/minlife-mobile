@@ -22,6 +22,7 @@ class ChallengeDetailProvider extends ChangeNotifier {
   int _submissionsGeneration = 0;
   int _capabilitiesGeneration = 0;
   int _deleteGeneration = 0;
+  int _nextSubmissionPage = 1;
   bool _disposed = false;
 
   ChallengeProviderStatus status = ChallengeProviderStatus.idle;
@@ -35,6 +36,8 @@ class ChallengeDetailProvider extends ChangeNotifier {
   String? submissionsErrorMessage;
   String? capabilitiesErrorMessage;
   String? deleteErrorMessage;
+  bool hasMoreSubmissions = false;
+  bool isLoadingMoreSubmissions = false;
 
   /// Returns an unmodifiable snapshot of the submissions.
   List<ChallengeSubmission> get submissions => List.unmodifiable(_submissions);
@@ -49,6 +52,9 @@ class ChallengeDetailProvider extends ChangeNotifier {
     status = ChallengeProviderStatus.loading;
     submissionsStatus = ChallengeProviderStatus.loading;
     capabilitiesStatus = ChallengeProviderStatus.loading;
+    _nextSubmissionPage = 1;
+    hasMoreSubmissions = false;
+    isLoadingMoreSubmissions = false;
     errorMessage = null;
     submissionsErrorMessage = null;
     capabilitiesErrorMessage = null;
@@ -79,6 +85,23 @@ class ChallengeDetailProvider extends ChangeNotifier {
     await _reloadSubmissions();
   }
 
+  /// Reloads only the first page of submissions.
+  Future<void> refreshSubmissions() => _reloadSubmissions();
+
+  /// Appends the next submissions page when one is available.
+  Future<void> loadMoreSubmissions() async {
+    if (_disposed || !hasMoreSubmissions || isLoadingMoreSubmissions) return;
+
+    final generation = _submissionsGeneration;
+    final page = _nextSubmissionPage;
+    isLoadingMoreSubmissions = true;
+    _notifyListeners();
+    await _loadSubmissions(generation, page: page, append: true);
+    if (_disposed || generation != _submissionsGeneration) return;
+    isLoadingMoreSubmissions = false;
+    _notifyListeners();
+  }
+
   /// Deletes this challenge and exposes its result independently of loading.
   Future<void> deleteChallenge() async {
     if (_disposed || deleteStatus == ChallengeProviderStatus.loading) return;
@@ -103,6 +126,9 @@ class ChallengeDetailProvider extends ChangeNotifier {
   Future<void> _reloadSubmissions() async {
     if (_disposed) return;
     final generation = ++_submissionsGeneration;
+    _nextSubmissionPage = 1;
+    hasMoreSubmissions = false;
+    isLoadingMoreSubmissions = false;
     submissionsStatus = ChallengeProviderStatus.loading;
     submissionsErrorMessage = null;
     _notifyListeners();
@@ -125,11 +151,16 @@ class ChallengeDetailProvider extends ChangeNotifier {
     _notifyListeners();
   }
 
-  Future<void> _loadSubmissions(int generation) async {
+  Future<void> _loadSubmissions(
+    int generation, {
+    int page = 1,
+    bool append = false,
+  }) async {
     try {
       final response = await service.fetchSubmissions(
         challengeId,
         sort: sort.name,
+        page: page,
       );
       final results = response['results'] as List<dynamic>;
       final parsed = results
@@ -139,9 +170,15 @@ class ChallengeDetailProvider extends ChangeNotifier {
           )
           .toList(growable: false);
       if (_disposed || generation != _submissionsGeneration) return;
-      _submissions
-        ..clear()
-        ..addAll(parsed);
+      if (append) {
+        _submissions.addAll(parsed);
+      } else {
+        _submissions
+          ..clear()
+          ..addAll(parsed);
+      }
+      _nextSubmissionPage = page + 1;
+      hasMoreSubmissions = response['next'] != null;
       submissionsStatus = ChallengeProviderStatus.success;
       submissionsErrorMessage = null;
     } catch (error) {

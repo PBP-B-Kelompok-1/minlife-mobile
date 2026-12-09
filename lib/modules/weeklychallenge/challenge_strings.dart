@@ -45,8 +45,7 @@ class ChallengeStrings {
       'Kamu sudah mengirim progres minggu ini.';
   static const String goalTitle = 'Tujuan challenge';
   static const String progressTitle = 'Progres minggu ini';
-  static const String progressSubtitle =
-      'Lihat cerita dari anggota komunitas.';
+  static const String progressSubtitle = 'Lihat cerita dari anggota komunitas.';
   static const String noPhoto = 'Tidak ada foto untuk progres ini';
   static const String viewPost = 'Lihat post';
   static const String noSubmissionsThisWeek = 'Belum ada progres minggu ini.';
@@ -77,7 +76,8 @@ class ChallengeStrings {
   static const String previous = 'Sebelumnya';
   static const String next = 'Berikutnya';
   static const String emptyList = 'Tidak ada challenge yang cocok.';
-  static const String emptyListHint = 'Coba ubah status atau kata kunci pencarian.';
+  static const String emptyListHint =
+      'Coba ubah status atau kata kunci pencarian.';
 
   static String startsOn(String date) => 'Mulai $date.';
   static String pageOf(int page, int total) => 'Halaman $page dari $total';
@@ -98,7 +98,11 @@ class ChallengeStrings {
   static const String sortLabel = 'Urutkan';
   static const String sortTopScore = 'Skor tertinggi';
   static const String sortNewest = 'Terbaru';
-  static const String noSubmissions = 'Belum ada submission untuk challenge ini.';
+  static const String noSubmissions =
+      'Belum ada submission untuk challenge ini.';
+  // PROPOSED (shown while an open challenge is still revealing daily tasks)
+  static const String nextTasksOpenDaily =
+      'Tugas berikutnya akan terbuka setiap hari.';
 
   static String badgeThreshold(int threshold) =>
       'Butuh skor $threshold untuk mendapat badge.';
@@ -106,7 +110,8 @@ class ChallengeStrings {
   // ------------------------------------------------------------ form screen
   // WEBSITE
   static const String moderatorOnly = 'Untuk moderator';
-  static const String editIntro = 'Perbarui detail atau tugas harian challenge ini.';
+  static const String editIntro =
+      'Perbarui detail atau tugas harian challenge ini.';
   static const String createIntro =
       'Tentukan tema dan rentang tanggal, lalu tambahkan tugas harian untuk komunitas.';
   static const String infoSection = 'Informasi challenge';
@@ -171,12 +176,14 @@ class ChallengeStrings {
   static const String savedSuccess = 'Challenge berhasil disimpan.';
   static const String deletedSuccess = 'Challenge berhasil dihapus.';
   static const String lockedChallenge = 'Challenge ini belum dimulai.';
-  static const String lockedTask = 'Tugas ini akan terbuka pada hari yang sesuai.';
+  static const String lockedTask =
+      'Tugas ini akan terbuka pada hari yang sesuai.';
   static const String login = 'Masuk';
 
   // Client-side validation messages
   static const String validationRequired = 'Wajib diisi.';
-  static const String validationThreshold = 'Skor minimum harus berupa angka minimal 1.';
+  static const String validationThreshold =
+      'Skor minimum harus berupa angka minimal 1.';
   static const String validationDate = 'Pilih tanggal mulai.';
   static const String validationTaskDay = 'Hari harus antara 1 dan 7.';
   static const String validationDuplicateDay =

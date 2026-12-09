@@ -213,6 +213,44 @@ void main() {
       },
     );
 
+    test(
+      'appends submission pages and resets paging when sort changes',
+      () async {
+        final service = FakeChallengeApiService()
+          ..onFetchSubmissions = (challengeId, sort, page) async {
+            if (page == 1) {
+              return _submissionsPage(
+                title: 'First submission',
+                next: 'https://example.test/submissions/?page=2',
+              );
+            }
+            return _submissionsPage(title: 'Second submission');
+          };
+        final provider = ChallengeDetailProvider(
+          service: service,
+          challengeId: 7,
+        );
+        addTearDown(provider.dispose);
+
+        await provider.load();
+        expect(provider.hasMoreSubmissions, isTrue);
+        await provider.loadMoreSubmissions();
+
+        expect(provider.submissions, hasLength(2));
+        expect(
+          provider.submissions.map((submission) => submission.post.title),
+          ['First submission', 'Second submission'],
+        );
+        expect(provider.hasMoreSubmissions, isFalse);
+        expect(service.submissionRequests.map((item) => item.page), [1, 2]);
+
+        await provider.setSort(ChallengeSubmissionSort.newest);
+        expect(service.submissionRequests.last.page, 1);
+        expect(service.submissionRequests.last.sort, 'newest');
+        expect(provider.submissions, hasLength(1));
+      },
+    );
+
     test('reports detail loading errors', () async {
       final service = FakeChallengeApiService()
         ..challengeError = const ChallengeApiException(
@@ -266,6 +304,7 @@ class FakeChallengeApiService extends Fake implements ChallengeApiService {
   final List<({String status, String? query, int? page, int? pageSize})>
   listRequests = [];
   final List<String> submissionSorts = [];
+  final List<({String sort, int? page})> submissionRequests = [];
   int capabilitiesRequests = 0;
   int challengeRequests = 0;
 
@@ -283,6 +322,7 @@ class FakeChallengeApiService extends Fake implements ChallengeApiService {
   bool deleted = false;
   ListResponseHandler? onFetchChallenges;
   Future<Map<String, dynamic>> Function()? onFetchCapabilities;
+  Future<Map<String, dynamic>> Function(int, String, int?)? onFetchSubmissions;
 
   @override
   Future<Map<String, dynamic>> fetchChallenges({
@@ -318,6 +358,9 @@ class FakeChallengeApiService extends Fake implements ChallengeApiService {
     int? pageSize,
   }) async {
     submissionSorts.add(sort);
+    submissionRequests.add((sort: sort, page: page));
+    final handler = onFetchSubmissions;
+    if (handler != null) return handler(challengeId, sort, page);
     return submissionsResponse;
   }
 
@@ -355,9 +398,12 @@ Map<String, dynamic> _challengeJson({
   String status = 'open',
 }) => {'id': id, 'title': title, 'week_start': '2026-11-16', 'status': status};
 
-Map<String, dynamic> _submissionsPage() => {
+Map<String, dynamic> _submissionsPage({
+  String title = 'First submission',
+  String? next,
+}) => {
   'count': 1,
-  'next': null,
+  'next': next,
   'previous': null,
   'results': [
     {
@@ -365,7 +411,7 @@ Map<String, dynamic> _submissionsPage() => {
       'score': 5,
       'created_at': '2026-11-17T09:30:00+07:00',
       'user': {'id': 'user-id', 'username': 'nara'},
-      'post': {'id': 'post-id', 'title': 'First submission', 'image_url': null},
+      'post': {'id': 'post-id', 'title': title, 'image_url': null},
     },
   ],
 };
