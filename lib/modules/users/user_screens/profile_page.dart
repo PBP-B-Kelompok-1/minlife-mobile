@@ -249,7 +249,8 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildProfile(UserProfile profile) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
     final badges = _showAllBadges
         ? profile.badges
         : profile.badges.take(_badgePreviewCount).toList();
@@ -304,8 +305,6 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         child: Text('${profile.followersCount} followers'),
                       ),
-                    if (profile.zenPoints != null)
-                      Text('Zen points: ${profile.zenPoints}'),
                   ],
                 ),
                 if (_isOwn) ...[
@@ -333,6 +332,40 @@ class _ProfilePageState extends State<ProfilePage> {
                               : () => _toggleFollow(profile),
                           child: const Text('Follow'),
                         ),
+              ],
+            ),
+          ),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.spa_outlined,
+                  color: theme.colorScheme.primary,
+                  size: 32,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Zen points', style: textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        profile.zenPoints?.toString() ?? 'Not available',
+                        style: profile.zenPoints == null
+                            ? textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              )
+                            : textTheme.headlineMedium?.copyWith(
+                                color: theme.colorScheme.primary,
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
