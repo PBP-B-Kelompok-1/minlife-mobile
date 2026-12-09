@@ -340,9 +340,53 @@ Files changed:
 - `lib/modules/weeklychallenge/routes.dart` (challenge-list route applied by the author)
 - `lib/modules/weeklychallenge/README.md`
 
-What and why: Added status filter chips, provider-debounced search, refresh, load-more progress, regular challenge cards, and non-tappable teaser cards. The create FAB is omitted because the create form route is not available yet. The `challenge-list` route contents are supplied for the author to apply.
+What and why: Added status filter chips, provider-debounced search, refresh, load-more progress, regular challenge cards, and non-tappable teaser cards. Create and edit actions are shown only when the capability response allows them. The `challenge-list` route is applied by the author.
 
 How to verify: `dart format` on the changed Dart files; `flutter analyze` and `flutter test` passed.
+
+### F5 - Moderator create and edit form
+
+Date: 2026-12-09
+
+Suggested commit message: `feat(weeklychallenge): add moderator challenge form`
+
+Files changed:
+
+- `lib/modules/weeklychallenge/challenge_form_validators.dart`
+- `lib/modules/weeklychallenge/state/challenge_form_provider.dart`
+- `lib/modules/weeklychallenge/ui/challenge_form_page.dart`
+- `lib/modules/weeklychallenge/ui/challenge_list_page.dart`
+- `lib/modules/weeklychallenge/widgets/challenge_card.dart`
+- `test/modules/weeklychallenge/challenge_form_validators_test.dart`
+- `test/modules/weeklychallenge/challenge_form_provider_test.dart`
+- `test/modules/weeklychallenge/challenge_form_page_test.dart`
+- `test/modules/weeklychallenge/challenge_list_page_test.dart`
+- `lib/modules/weeklychallenge/README.md`
+- `lib/modules/weeklychallenge/routes.dart` (form routes supplied for the author to apply)
+
+What and why: Added a single create/edit form backed by a provider, complete POST/PUT payloads, edit loading, task add/remove/restore controls, pure client validation, server field errors, busy-submit handling, and login navigation after an authentication failure for a logged-out session. The list now exposes create/edit actions from capabilities and refreshes after a successful return. Validation follows the API contract: title and task-title limits, threshold minimum, valid date-only syntax, unique task days, and at most seven tasks; task descriptions may be blank and past start dates are allowed.
+
+How to verify: `dart format lib/modules/weeklychallenge test/modules/weeklychallenge`, `flutter analyze`, and `flutter test` (results recorded at this checkpoint).
+
+### F4c - Challenge detail screen
+
+Date: 2026-12-09
+
+Suggested commit message: `feat(weeklychallenge): add challenge detail screen`
+
+Files changed:
+
+- `lib/modules/weeklychallenge/challenge_strings.dart`
+- `lib/modules/weeklychallenge/state/challenge_detail_provider.dart`
+- `lib/modules/weeklychallenge/ui/challenge_detail_page.dart`
+- `test/modules/weeklychallenge/challenge_detail_page_test.dart`
+- `test/modules/weeklychallenge/providers_test.dart`
+- `lib/modules/weeklychallenge/routes.dart` (challenge-detail route applied by the author)
+- `lib/modules/weeklychallenge/README.md`
+
+What and why: Added challenge header, background and description, goal, badge threshold, revealed tasks only, the daily task reveal note, and a sortable paginated leaderboard with links to posts. Teaser details render as not found. Edit and delete actions follow the separate change/delete capability flags; deletion asks for confirmation and returns `true` after success.
+
+How to verify: `dart format lib/modules/weeklychallenge test/modules/weeklychallenge` (36 files; 1 changed), `flutter analyze` (no issues), and `flutter test` (all 68 tests passed).
 
 ## 7. Notes for teammates
 
@@ -353,8 +397,6 @@ How to verify: `dart format` on the changed Dart files; `flutter analyze` and `f
 
 ## 8. Open questions
 
-- The create form route is not implemented yet, so the create FAB remains hidden even when `can_create` is true.
-- The `challenge-detail` named route will be added in F4c; regular list-card detail actions target that route.
 - CookieRequest's GET method decodes JSON but does not expose the HTTP status. The current-challenge endpoint's JSON `{"detail": "No active challenge."}` is handled as `null`; an empty 404 response from the upcoming-submissions endpoint still becomes a decode failure and is mapped to the generic Indonesian API error rather than being identified as a 404.
 
 ## 9. Status / handoff
@@ -364,8 +406,9 @@ How to verify: `dart format` on the changed Dart files; `flutter analyze` and `f
 - F2: complete; challenge HTTP service, localized exceptions, and parser tests are in place.
 - F3: complete; list and detail providers and fake-service tests are in place.
 - F4a: complete; the author applied the current-challenge route.
-- F4b: list screen and tests are implemented; the author will apply the `challenge-list` route from the handoff.
-- F4c has not started.
+- F4b: complete; the author applied the `challenge-list` route.
+- F5: complete; create and edit routes are in place.
+- F4c: complete; detail screen, provider pagination, route, and widget tests are in place (68 tests pass).
 - Known limitation: CookieRequest does not expose GET status codes, so an empty-body submissions 404 cannot be distinguished from malformed JSON.
 
 ## 10. AI disclosure
