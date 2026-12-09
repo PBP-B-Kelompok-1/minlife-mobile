@@ -149,7 +149,43 @@ class BaseDrawer extends StatelessWidget {
                     leading: item.icon == null ? null : Icon(item.icon),
                     title: Text(item.label),
                     onTap: () {
+                      final router = GoRouter.of(context);
                       Navigator.pop(context);
+                      if (item.routeName == 'people-search' &&
+                          !session.isLoggedIn) {
+                        showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('Join the community'),
+                            content: const Text(
+                              'Please log in or register to find people in '
+                              'the community.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.pop(dialogContext),
+                                child: const Text('Not now'),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(dialogContext);
+                                  router.pushNamed('login');
+                                },
+                                child: const Text('Login'),
+                              ),
+                              FilledButton(
+                                onPressed: () {
+                                  Navigator.pop(dialogContext);
+                                  router.pushNamed('register');
+                                },
+                                child: const Text('Register'),
+                              ),
+                            ],
+                          ),
+                        );
+                        return;
+                      }
                       context.goNamed(item.routeName);
                     },
                   ),
@@ -207,12 +243,20 @@ class BaseDrawer extends StatelessWidget {
                         child: const Text('Login'),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        context.pushNamed('register');
-                      },
-                      child: const Text('Register'),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          context.pushNamed('register');
+                        },
+                        child: const Text('Register'),
+                      ),
                     ),
                   ],
                 ),

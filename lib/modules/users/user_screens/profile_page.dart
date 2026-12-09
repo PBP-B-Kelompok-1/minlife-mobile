@@ -6,6 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
 import 'package:minlife_mobile/app/ui/base_page.dart';
+import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
+import 'package:minlife_mobile/modules/posts/data/posts_repository.dart';
+import 'package:minlife_mobile/modules/posts/models/post.dart';
+import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
 
 import '../models/user_models.dart';
 import '../state/session_user.dart';
@@ -32,6 +36,8 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _showAllBadges = false;
   bool _followBusy = false;
   bool _logoutBusy = false;
+
+  var _postsRefreshToken = 0;
 
   @override
   void initState() {
@@ -72,12 +78,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _reload() => setState(() {
     _future = _load();
+    _postsRefreshToken++;
   });
 
   Future<void> _refresh() async {
     final next = _load();
     setState(() {
       _future = next;
+      _postsRefreshToken++;
     });
     try {
       await next;
@@ -397,6 +405,103 @@ class _ProfilePageState extends State<ProfilePage> {
               ],
             ),
           ),
+        ),
+        _UserPosts(key: ValueKey(_postsRefreshToken), userId: profile.id),
+      ],
+    );
+  }
+}
+
+class _UserPosts extends StatefulWidget {
+  const _UserPosts({super.key, required this.userId});
+
+  final String userId;
+
+  @override
+  State<_UserPosts> createState() => _UserPostsState();
+}
+
+class _UserPostsState extends State<_UserPosts> {
+  late final ApiClient _apiClient;
+  late final PostsRepository _repository;
+  late Future<List<Post>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _apiClient = ApiClient();
+    _repository = PostsRepository(PostsApiService(_apiClient), _apiClient);
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _apiClient.close();
+    super.dispose();
+  }
+
+  Future<List<Post>> _load() async {
+    final posts = await _repository.getPosts();
+    return posts
+        .where((post) => post.userId == widget.userId)
+        .toList(growable: false);
+  }
+
+  void _reload() => setState(() {
+    _future = _load();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          child: Text('Posts', style: textTheme.headlineMedium),
+        ),
+        FutureBuilder<List<Post>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    const Text('Could not load posts.'),
+                    TextButton(
+                      onPressed: _reload,
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final posts = snapshot.data ?? const <Post>[];
+            if (posts.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: Text('No posts yet. The story starts here!'),
+                ),
+              );
+            }
+            return Column(
+              children: [
+                for (final post in posts) ...[
+                  PostCard(post: post),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            );
+          },
         ),
       ],
     );
