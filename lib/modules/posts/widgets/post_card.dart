@@ -127,15 +127,36 @@ class PostCard extends StatelessWidget {
                     Chip(
                       label: Text(tag.title),
                       labelStyle: textTheme.labelSmall?.copyWith(
-                        color: AppColors.accent,
+                        color: AppColors.inkLight,
                       ),
                       visualDensity: VisualDensity.compact,
-                      backgroundColor: AppColors.paperDim,
+                      backgroundColor: AppColors.secondary,
                       side: BorderSide.none,
                       padding: EdgeInsets.zero,
                     ),
                 ],
               ),
+              if (post.challengeImageUrl case final imageUrl?) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppTheme.radius),
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                      AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child:
+                            const ColoredBox(
+                              color: AppColors.paperDim,
+                              child: Center(
+                                child: Icon(Icons.broken_image_outlined),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               RichContent(html: post.content),
               const SizedBox(height: 10),
