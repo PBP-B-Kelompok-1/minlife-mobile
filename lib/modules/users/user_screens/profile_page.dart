@@ -496,7 +496,13 @@ class _UserPostsState extends State<_UserPosts> {
             return Column(
               children: [
                 for (final post in posts) ...[
-                  PostCard(post: post),
+                  PostCard(
+                    post: post,
+                    onDelete: () async {
+                      await _repository.deletePost(post.id);
+                      if (mounted) _reload();
+                    },
+                  ),
                   const SizedBox(height: 12),
                 ],
               ],
