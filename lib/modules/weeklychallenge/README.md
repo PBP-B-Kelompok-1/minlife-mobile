@@ -12,6 +12,7 @@ The API defines a manager by Django model permissions, not by a client-side role
 lib/modules/weeklychallenge/
 ├── API_CONTRACT.md
 ├── README.md
+├── challenge_form_validators.dart
 ├── challenge_strings.dart
 ├── routes.dart
 ├── data/
@@ -25,10 +26,13 @@ lib/modules/weeklychallenge/
 │   └── challenge_task.dart
 ├── state/
 │   ├── challenge_detail_provider.dart
+│   ├── challenge_form_provider.dart
 │   ├── challenge_list_provider.dart
 │   ├── challenge_provider_status.dart
 │   └── current_challenge_provider.dart
 ├── ui/
+│   ├── challenge_detail_page.dart
+│   ├── challenge_form_page.dart
 │   ├── challenge_list_page.dart
 │   └── current_challenge_page.dart
 └── widgets/
@@ -42,7 +46,9 @@ lib/modules/weeklychallenge/
     └── task_timeline.dart
 ```
 
-The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies the data models, F2 supplies the API service and localized API exceptions, F3 supplies list/detail state providers, F4a adds the current-challenge screen, and F4b adds the challenge list screen. The existing Provider package is used for route-scoped providers.
+Focused automated coverage lives in `test/modules/weeklychallenge/`: `models_test.dart`, `service_error_test.dart`, `providers_test.dart`, and widget tests for the current, list, form, and detail screens.
+
+The feature flow is `Screen -> Provider -> ApiService -> Django`. F1 supplies data models, F2 the API service and localized exceptions, F3 state providers, F4a-F4c current/list/detail screens, and F5 the moderator create/edit form and delete flow. Providers are route-scoped with the existing Provider package. Screens do not make HTTP requests directly.
 
 ## 3. API used
 
@@ -240,6 +246,7 @@ flutter test test/modules/weeklychallenge/providers_test.dart
 - No response caching is planned, so refreshes reflect current challenge state and state handling remains straightforward.
 - Date-only contract fields are parsed with `DateTime.parse`; timezone-aware timestamps are parsed the same way and retain their represented instant.
 - Teaser-only omitted fields are nullable rather than assigned invented fallback values.
+- Upcoming tasks are never inferred or rendered as locked placeholders; detail responses include only tasks visible to the requester.
 
 ## 6. Journal
 
@@ -388,6 +395,27 @@ What and why: Added challenge header, background and description, goal, badge th
 
 How to verify: `dart format lib/modules/weeklychallenge test/modules/weeklychallenge` (36 files; 1 changed), `flutter analyze` (no issues), and `flutter test` (all 68 tests passed).
 
+### F6 - Polish, QA notes, and README
+
+Date: 2026-12-09
+
+Suggested commit message: `docs(weeklychallenge): finalize module handoff`
+
+Files changed:
+
+- `lib/modules/weeklychallenge/README.md`
+- `lib/modules/weeklychallenge/ui/challenge_detail_page.dart`
+- `lib/modules/weeklychallenge/ui/challenge_form_page.dart`
+- `lib/modules/weeklychallenge/ui/challenge_list_page.dart`
+- `lib/modules/weeklychallenge/ui/current_challenge_page.dart`
+- `lib/modules/weeklychallenge/widgets/task_timeline.dart`
+- `test/modules/weeklychallenge/challenge_detail_page_test.dart`
+- `test/modules/weeklychallenge/current_challenge_page_test.dart`
+
+What and why: Updated the architecture and handoff documentation, recorded the author's successful PWS role-based smoke test, disclosed the AI tools, and added a DoD checklist. The current timeline now renders only API-revealed tasks. The detail screen shows submission count, and list/detail/current screens expose capability-load errors with retry. Added narrow-width detail coverage and a regression assertion against locked task placeholders.
+
+How to verify: `dart format lib/modules/weeklychallenge test/modules/weeklychallenge` (36 files; 1 changed), `flutter analyze` (no issues), and `flutter test` (all 69 tests passed; author ran the commands).
+
 ## 7. Notes for teammates
 
 - The Posts owner must implement a real multipart create flow with title, content, tag UUIDs, and `challenge_image`; the image is required when the Weekly Challenge tag is present. The tag cannot be added or removed on edit.
@@ -407,14 +435,29 @@ How to verify: `dart format lib/modules/weeklychallenge test/modules/weeklychall
 - F3: complete; list and detail providers and fake-service tests are in place.
 - F4a: complete; the author applied the current-challenge route.
 - F4b: complete; the author applied the `challenge-list` route.
-- F5: complete; create and edit routes are in place.
-- F4c: complete; detail screen, provider pagination, route, and widget tests are in place (68 tests pass).
+- F5: code complete; moderator CRUD passed the author's manual PWS smoke test.
+- F4c: complete; detail screen, revealed-task behavior, provider pagination, route, and widget tests are in place (68 tests passed before F6 edits).
+- F6: complete; post-polish formatting completed, `flutter analyze` is clean, and all 69 tests pass.
+- Optional F7 in-app submission is not implemented; the Posts module still needs a real multipart create flow and Weekly Challenge tag preselection.
 - Known limitation: CookieRequest does not expose GET status codes, so an empty-body submissions 404 cannot be distinguished from malformed JSON.
 
 ## 10. AI disclosure
 
-Tools: GitHub Copilot agent.
+Tools: GitHub Copilot, Claude, and OpenAI Codex.
 
-AI-generated: model and API service implementations, providers, tests, and this README.
+AI-generated: Weekly Challenge models, API service, providers, screens, widgets, tests, and README content. The author reviewed the changes and reported successful PWS smoke tests.
 
 Manual fixes by author: <fill in>
+
+## 11. Definition of Done
+
+- [x] Moderator create, read, update, and delete flows; public read views.
+- [x] Loading, success, error/retry, and empty states are represented across screens and data sections.
+- [x] Route-scoped Provider state; API calls remain in `ChallengeApiService`.
+- [x] Client validation, save feedback, delete confirmation, and action feedback.
+- [x] Debounced search and paginated challenge/submission lists.
+- [x] Moderator controls use API capabilities; Indonesian messages cover API, permission, not-found, validation, and network errors.
+- [x] Narrow-width widget coverage and a keyboard-safe scrolling form are present.
+- [x] Author reports moderator CRUD and guest/regular-user read smoke tests passed on PWS.
+- [x] Post-F6 `dart format`, `flutter analyze`, and `flutter test` pass (36 files formatted, 0 analyzer issues, 69 tests passed).
+- [x] README journal/status updated through F6; live verification is recorded as reported by the author.
