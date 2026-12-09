@@ -17,7 +17,10 @@ final postsRoutes = <RouteBase>[
   GoRoute(
     name: 'post-edit',
     path: '/posts/:postId/edit',
-    builder: (context, state) => const PostFormPage(isEditing: true),
+    builder: (context, state) => PostFormPage(
+      isEditing: true,
+      postId: state.pathParameters['postId']!,
+    ),
   ),
   GoRoute(
     name: 'post-detail',

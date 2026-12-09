@@ -1,3 +1,5 @@
+import 'package:minlife_mobile/modules/posts/models/tag.dart';
+
 /// Post model, fields as returned by the Django posts REST API.
 class Post {
   const Post({
@@ -27,7 +29,7 @@ class Post {
     challengeImageUrl: json['challenge_image_url'] as String?,
     content: json['content'] as String,
     tags: (json['tags'] as List<dynamic>)
-        .map((tag) => PostTag.fromJson(tag as Map<String, dynamic>))
+        .map((tag) => Tag.fromJson(tag as Map<String, dynamic>))
         .toList(growable: false),
     voteCount: json['vote_count'] as int,
     userVoteValue: json['user_vote_value'] as int,
@@ -47,7 +49,7 @@ class Post {
   final String title;
   final String? challengeImageUrl;
   final String content;
-  final List<PostTag> tags;
+  final List<Tag> tags;
   final int voteCount;
   final int userVoteValue;
   final int commentCount;
@@ -55,14 +57,4 @@ class Post {
   final DateTime? updatedAt;
   final bool canUpdate;
   final bool canDelete;
-}
-
-class PostTag {
-  const PostTag({required this.id, required this.title});
-
-  factory PostTag.fromJson(Map<String, dynamic> json) =>
-      PostTag(id: json['id'] as String, title: json['title'] as String);
-
-  final String id;
-  final String title;
 }

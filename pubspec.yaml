@@ -37,6 +37,19 @@ dependencies:
   go_router: ^18.1.4
   flutter_quill: ^11.6.0
   http: ^1.6.0
+  flutter_svg: ^2.2.0
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  shared_preferences: ^2.5.6
+  provider: ^6.1.5+1
+  pbp_django_auth: ^0.4.0
+  image_picker: ^1.2.4
+  url_launcher: ^6.3.3
+  vsc_quill_delta_to_html: ^1.0.5
+  flutter_html: ^3.0.0
+  flutter_quill_delta_from_html: ^1.5.3
+  # flutter_html has a bug that has been unresolved for months: https://github.com/Sub6Resources/flutter_html/issues/1522
+  html: 0.15.6
 
 dev_dependencies:
   flutter_test:
@@ -59,6 +72,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/shared/menu.svg
 
   # To add assets to your application, add an assets section, like this:
   # assets:
