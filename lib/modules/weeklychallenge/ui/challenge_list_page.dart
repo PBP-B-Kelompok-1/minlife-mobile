@@ -95,6 +95,16 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
                 ]),
               ),
             ),
+            if (provider.capabilitiesErrorMessage != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ErrorState(
+                    message: provider.capabilitiesErrorMessage!,
+                    onRetry: provider.refresh,
+                  ),
+                ),
+              ),
             if (loadingFirstPage)
               const SliverFillRemaining(
                 hasScrollBody: false,

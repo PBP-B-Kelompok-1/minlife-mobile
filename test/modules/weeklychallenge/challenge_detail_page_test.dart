@@ -74,6 +74,24 @@ void main() {
 
     expect(find.text(ChallengeStrings.noTasks), findsOneWidget);
   });
+
+  testWidgets('does not overflow at a narrow width', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final provider = ChallengeDetailProvider(
+      service: FakeChallengeApiService(),
+      challengeId: 7,
+    );
+    addTearDown(provider.dispose);
+    await provider.load();
+    await tester.pumpWidget(_testApp(provider));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Widget _testApp(ChallengeDetailProvider provider) => MultiProvider(

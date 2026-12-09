@@ -175,6 +175,10 @@ class _ChallengeForm extends StatelessWidget {
                   : ChallengeStrings.saveChallenge,
             ),
           ),
+          TextButton(
+            onPressed: () => context.pop(),
+            child: Text(ChallengeStrings.cancel),
+          ),
         ],
       ),
     );

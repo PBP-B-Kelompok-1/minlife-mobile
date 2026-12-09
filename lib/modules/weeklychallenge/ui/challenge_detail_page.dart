@@ -161,6 +161,13 @@ class _DetailContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (provider.capabilitiesErrorMessage != null) ...[
+          ErrorState(
+            message: provider.capabilitiesErrorMessage!,
+            onRetry: provider.refresh,
+          ),
+          const SizedBox(height: 12),
+        ],
         _header(context),
         const SizedBox(height: 16),
         _section(
@@ -268,6 +275,8 @@ class _DetailContent extends StatelessWidget {
         ChallengeStrings.leaderboardTitle,
         style: Theme.of(context).textTheme.titleMedium,
       ),
+      const SizedBox(height: 4),
+      Text(ChallengeStrings.submissionsCount(challenge.submissionCount ?? 0)),
       const SizedBox(height: 4),
       Text(ChallengeStrings.scoreExplanation),
       const SizedBox(height: 8),

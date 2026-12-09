@@ -109,6 +109,8 @@ void main() {
     expect(find.text(ChallengeStrings.statusOpen), findsOneWidget);
     expect(find.text(ChallengeStrings.timelineLabel), findsOneWidget);
     expect(find.text('Hari 1: Task 1'), findsWidgets);
+    expect(find.text(ChallengeStrings.lockedTask), findsNothing);
+    expect(find.textContaining('Hari 7:'), findsNothing);
     expect(find.text(ChallengeStrings.goalTitle), findsOneWidget);
     expect(find.text(ChallengeStrings.badgeTitle), findsOneWidget);
     expect(find.text(ChallengeStrings.submissionsShared(12)), findsOneWidget);

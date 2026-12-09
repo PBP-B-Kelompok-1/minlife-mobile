@@ -57,6 +57,20 @@ class CurrentChallengePage extends StatelessWidget {
               );
     }
 
+    final contentWithCapabilityError = provider.capabilitiesErrorMessage == null
+        ? content
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ErrorState(
+                message: provider.capabilitiesErrorMessage!,
+                onRetry: provider.refresh,
+              ),
+              const SizedBox(height: 12),
+              content,
+            ],
+          );
+
     return BasePage(
       body: RefreshIndicator(
         onRefresh: provider.refresh,
@@ -65,7 +79,10 @@ class CurrentChallengePage extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(padding: const EdgeInsets.all(16), child: content),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: contentWithCapabilityError,
+              ),
             ),
           ),
         ),
