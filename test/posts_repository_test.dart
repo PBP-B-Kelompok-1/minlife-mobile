@@ -103,7 +103,7 @@ void main() {
     final apiClient = ApiClient(
       client: MockClient((request) async {
         expect(request.method, 'GET');
-        expect(request.url, Uri.parse('https://api.example.test/api/v1/tags/'));
+        expect(request.url, Uri.parse('https://api.example.test/api/v1/posts/tags'));
 
         return http.Response(
           jsonEncode({
@@ -313,7 +313,7 @@ void main() {
       expect(
         sentRequest.url,
         Uri.parse(
-          'https://api.example.test/api/v1/posts/post-id/comments/comment-id/delete',
+          'https://api.example.test/api/v1/posts/comments/comment-id/delete',
         ),
       );
     },
