@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minlife_mobile/app/ui/theme.dart';
 import 'package:minlife_mobile/modules/users/state/session_user.dart';
 import 'package:minlife_mobile/modules/users/user_ui/user_avatar.dart';
 import 'package:provider/provider.dart';
@@ -11,16 +14,19 @@ class BasePage extends StatelessWidget {
     this.appBar,
     this.floatingActionButton,
     this.endDrawer,
+    this.backgroundColor,
   });
 
   final PreferredSizeWidget? appBar;
   final Widget body;
   final Widget? floatingActionButton;
   final Widget? endDrawer;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: backgroundColor,
       appBar: appBar ?? const BaseAppBar(),
       body: SafeArea(child: body),
       floatingActionButton: floatingActionButton,
@@ -32,34 +38,58 @@ class BasePage extends StatelessWidget {
 class BaseAppBar extends StatelessWidget implements PreferredSizeWidget {
   const BaseAppBar({super.key});
 
+  static const _height = 68.0;
+  static const _inset = 10.0;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(_height + _inset);
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      automaticallyImplyLeading: false,
-      title: RichText(
-        text: TextSpan(
-          style: Theme.of(context).appBarTheme.titleTextStyle,
-          children: [
-            const TextSpan(
-              text: 'minlife',
-              style: TextStyle(fontWeight: FontWeight.bold),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_inset, _inset, _inset, 0),
+          child: AppBar(
+            primary: false,
+            toolbarHeight: _height,
+            automaticallyImplyLeading: false,
+            titleSpacing: 28,
+            actionsPadding: const EdgeInsetsDirectional.only(end: 14),
+            elevation: 3,
+            scrolledUnderElevation: 3,
+            shadowColor: Colors.black45,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radius),
             ),
-            TextSpan(text: ' community'),
-          ],
-        ),
-      ),
-      actions: [
-        Builder(
-          builder: (context) => IconButton(
-            tooltip: 'Open navigation menu',
-            onPressed: () => Scaffold.of(context).openEndDrawer(),
-            icon: const Icon(Icons.menu_rounded),
+            title: const Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'minlife',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  TextSpan(text: ' community'),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            actions: [
+              Builder(
+                builder: (context) => IconButton(
+                  tooltip: 'Open navigation menu',
+                  onPressed: () => Scaffold.of(context).openEndDrawer(),
+                  icon: SvgPicture.asset('assets/shared/menu.svg'),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -77,6 +107,7 @@ class BaseDrawer extends StatelessWidget {
 
   static const List<NavItem> navItems = [
     NavItem(label: 'home', routeName: 'home'),
+    NavItem(label: 'announcements', routeName: 'announcements'),
     NavItem(label: 'journal', routeName: 'journal'),
     NavItem(label: 'weekly challenge', routeName: 'challenge'),
     NavItem(
@@ -85,8 +116,6 @@ class BaseDrawer extends StatelessWidget {
       icon: Icons.search,
     ),
   ];
-  // TODO: if logged out: login, register
-  // if logged in: user profile, logged in as <username> label, logout button.
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +149,43 @@ class BaseDrawer extends StatelessWidget {
                     leading: item.icon == null ? null : Icon(item.icon),
                     title: Text(item.label),
                     onTap: () {
+                      final router = GoRouter.of(context);
                       Navigator.pop(context);
+                      if (item.routeName == 'people-search' &&
+                          !session.isLoggedIn) {
+                        showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('Join the community'),
+                            content: const Text(
+                              'Please log in or register to find people in '
+                              'the community.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.pop(dialogContext),
+                                child: const Text('Not now'),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(dialogContext);
+                                  router.pushNamed('login');
+                                },
+                                child: const Text('Login'),
+                              ),
+                              FilledButton(
+                                onPressed: () {
+                                  Navigator.pop(dialogContext);
+                                  router.pushNamed('register');
+                                },
+                                child: const Text('Register'),
+                              ),
+                            ],
+                          ),
+                        );
+                        return;
+                      }
                       context.goNamed(item.routeName);
                     },
                   ),
@@ -178,12 +243,20 @@ class BaseDrawer extends StatelessWidget {
                         child: const Text('Login'),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        context.pushNamed('register');
-                      },
-                      child: const Text('Register'),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          context.pushNamed('register');
+                        },
+                        child: const Text('Register'),
+                      ),
                     ),
                   ],
                 ),

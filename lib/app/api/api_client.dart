@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+
+import 'package:minlife_mobile/app/config.dart';
 
 /// HTTP client untuk dipakai semua modul.
 ///
@@ -31,16 +35,22 @@ class ApiClient {
   ApiClient({
     http.Client? client,
     Uri? baseUri,
+    this._defaultHeaders,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client(),
+  }) : _client = client ?? _createClient(),
        baseUri = baseUri ?? Uri.parse(_defaultBaseUrl);
 
-  static const _defaultBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://clement-kevin-minlifecommunity.pws.cs.ui.ac.id',
-  );
+  static http.Client _createClient() {
+    final client = http.Client();
+    if (kIsWeb) {
+      (client as dynamic).withCredentials = true;
+    }
+    return client;
+  }
 
+  static const _defaultBaseUrl = kBaseUrl;
   final http.Client _client;
+  final Map<String, String>? _defaultHeaders;
   final Uri baseUri;
   final Duration timeout;
 
@@ -112,6 +122,21 @@ class ApiClient {
     headers: headers,
   );
 
+  /// Sends a multipart POST request.  Unlike [postJson], this preserves
+  /// repeated field values (for example, a post's multiple tag IDs).
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required Map<String, List<String>> fields,
+    required List<ApiMultipartFile> files,
+    Map<String, String>? headers,
+  }) => _sendMultipart(
+    'POST',
+    path,
+    fields: fields,
+    files: files,
+    headers: headers,
+  );
+
   Future<Map<String, dynamic>> _sendJson(
     String method,
     String path, {
@@ -148,6 +173,73 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> _sendMultipart(
+    String method,
+    String path, {
+    required Map<String, List<String>> fields,
+    required List<ApiMultipartFile> files,
+    Map<String, String>? headers,
+  }) async {
+    final uri = _uri(path, null);
+    final boundary = 'minlife-${DateTime.now().microsecondsSinceEpoch}';
+    final body = BytesBuilder(copy: false);
+
+    void writeText(String value) => body.add(utf8.encode(value));
+    void writeField(String name, String value) {
+      writeText('--$boundary\r\n');
+      writeText(
+        'Content-Disposition: form-data; name="${_escapeMultipart(name)}"\r\n\r\n',
+      );
+      writeText(value);
+      writeText('\r\n');
+    }
+
+    for (final entry in fields.entries) {
+      for (final value in entry.value) {
+        writeField(entry.key, value);
+      }
+    }
+    for (final file in files) {
+      writeText('--$boundary\r\n');
+      writeText(
+        'Content-Disposition: form-data; name="${_escapeMultipart(file.field)}"; '
+        'filename="${_escapeMultipart(file.filename)}"\r\n',
+      );
+      writeText('Content-Type: ${file.contentType}\r\n\r\n');
+      body.add(file.bytes);
+      writeText('\r\n');
+    }
+    writeText('--$boundary--\r\n');
+
+    try {
+      final request = http.Request(method, uri)
+        ..headers.addAll(_headers(headers))
+        ..headers['Content-Type'] = 'multipart/form-data; boundary=$boundary'
+        ..bodyBytes = body.takeBytes();
+      final response = await http.Response.fromStream(
+        await _client.send(request).timeout(timeout),
+      );
+      return _decodeObject(response);
+    } on TimeoutException {
+      throw ApiException(message: 'The request timed out.', uri: uri);
+    } on http.ClientException catch (error) {
+      throw ApiException(
+        message: 'Could not reach the server.',
+        uri: uri,
+        cause: error,
+      );
+    } on FormatException catch (error) {
+      throw ApiException(
+        message: 'The server returned invalid JSON.',
+        uri: uri,
+        cause: error,
+      );
+    }
+  }
+
+  String _escapeMultipart(String value) =>
+      value.replaceAll(RegExp(r'["\\\r\n]'), '_');
+
   Uri resolveUrl(String value) => baseUri.resolve(value);
 
   /// Call this when an injected, feature-scoped client is no longer needed.
@@ -158,6 +250,7 @@ class ApiClient {
 
   Map<String, String> _headers(Map<String, String>? additionalHeaders) => {
     'Accept': 'application/json',
+    ...?_defaultHeaders,
     ...?additionalHeaders,
   };
 
@@ -193,6 +286,21 @@ class ApiClient {
     }
     return null;
   }
+}
+
+/// An in-memory file submitted with [ApiClient.postMultipart].
+class ApiMultipartFile {
+  const ApiMultipartFile({
+    required this.field,
+    required this.filename,
+    required this.bytes,
+    this.contentType = 'application/octet-stream',
+  });
+
+  final String field;
+  final String filename;
+  final List<int> bytes;
+  final String contentType;
 }
 
 class ApiException implements Exception {

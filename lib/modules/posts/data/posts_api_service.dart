@@ -9,11 +9,78 @@ class PostsApiService {
 
   final ApiClient _apiClient;
 
-  Future<Map<String, dynamic>> fetchPosts() =>
-      _apiClient.getJson('/api/v1/posts/');
+  Future<Map<String, dynamic>> fetchPosts() => _apiClient.getJson(
+    '/api/v1/posts/',
+  ); // that trailing / was probably a mistake. oh well
+
+  Future<Map<String, dynamic>> fetchTags() =>
+      _apiClient.getJson('/api/v1/posts/tags');
 
   Future<Map<String, dynamic>> fetchPost(String postId) =>
       _apiClient.getJson('/api/v1/posts/$postId');
+
+  Future<Map<String, dynamic>> createPost({
+    required String title,
+    required String content,
+    required List<String> tagIds,
+    List<int>? challengeImageBytes,
+    String? challengeImageFilename,
+  }) => _writePost(
+    '/api/v1/posts/create',
+    title: title,
+    content: content,
+    tagIds: tagIds,
+    challengeImageBytes: challengeImageBytes,
+    challengeImageFilename: challengeImageFilename,
+  );
+
+  Future<Map<String, dynamic>> updatePost({
+    required String postId,
+    required String title,
+    required String content,
+    required List<String> tagIds,
+    List<int>? challengeImageBytes,
+    String? challengeImageFilename,
+  }) => _writePost(
+    '/api/v1/posts/$postId/update',
+    title: title,
+    content: content,
+    tagIds: tagIds,
+    challengeImageBytes: challengeImageBytes,
+    challengeImageFilename: challengeImageFilename,
+  );
+
+  Future<Map<String, dynamic>> _writePost(
+    String path, {
+    required String title,
+    required String content,
+    required List<String> tagIds,
+    List<int>? challengeImageBytes,
+    String? challengeImageFilename,
+  }) {
+    if (challengeImageBytes == null) {
+      return _apiClient.postJson(
+        path,
+        body: {'title': title, 'content': content, 'tags': tagIds},
+      );
+    }
+    return _apiClient.postMultipart(
+      path,
+      fields: {
+        'title': [title],
+        'content': [content],
+        'tags': tagIds,
+      },
+      files: [
+        ApiMultipartFile(
+          field: 'challenge_image',
+          filename: challengeImageFilename ?? 'challenge-image.jpg',
+          bytes: challengeImageBytes,
+          contentType: 'image/*',
+        ),
+      ],
+    );
+  }
 
   /// Casts an upvote (`1`) or downvote (`-1`) for a post.
   Future<Map<String, dynamic>> votePost(String postId, int voteValue) {

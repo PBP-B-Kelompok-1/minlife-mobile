@@ -28,6 +28,35 @@ class CommentsRepository {
         .toList(growable: false);
   }
 
+  Future<String> createComment({
+    required String postId,
+    required String content,
+    String? replyToCommentId,
+  }) async {
+    final response = await _service.createComment(
+      postId: postId,
+      content: content,
+      replyToCommentId: replyToCommentId,
+    );
+    final commentId = response['comment_id'];
+    if (commentId is! String || commentId.isEmpty) {
+      throw const FormatException('Expected "comment_id" in comment response.');
+    }
+    return commentId;
+  }
+
+  Future<void> voteComment({
+    required String commentId,
+    required int voteValue,
+  }) async {
+    await _service.voteComment(commentId: commentId, voteValue: voteValue);
+  }
+
+  Future<void> deleteComment({
+    required String postId,
+    required String commentId,
+  }) => _service.deleteComment(postId: postId, commentId: commentId);
+
   Map<String, dynamic> _withAbsoluteAvatarUrls(Map<String, dynamic> comment) {
     final normalized = Map<String, dynamic>.from(comment);
     final avatarUrl = normalized['avatar_url'];

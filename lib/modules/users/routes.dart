@@ -18,8 +18,15 @@ final usersRoutes = <RouteBase>[
   GoRoute(
     name: 'login',
     path: '/login',
-    builder: (context, state) =>
-        LoginPage(onSuccess: () => context.goNamed('profile')),
+    builder: (context, state) => LoginPage(
+      onSuccess: () {
+        if (state.uri.queryParameters['returnTo'] == 'previous') {
+          context.pop();
+        } else {
+          context.goNamed('profile');
+        }
+      },
+    ),
   ),
   GoRoute(
     name: 'register',

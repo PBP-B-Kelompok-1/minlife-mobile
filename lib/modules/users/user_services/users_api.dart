@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import 'package:minlife_mobile/app/api/api_client.dart' show ApiClient;
+import 'package:minlife_mobile/modules/announcements/data/announcement_session.dart';
 import 'package:minlife_mobile/modules/users/models/user_models.dart';
 
 /// An error from the API, with the per-field errors Django sent (if any).
@@ -73,9 +74,8 @@ class UsersApi {
     }
   }
 
-  Future<void> logout() async {
-    await request.logout(_url('logout/'));
-  }
+  Future<void> logout({String? accountId}) =>
+      AnnouncementSession(request, apiClient).signOut(accountId: accountId);
 
   // ------------------------------------------------------------ profiles
 

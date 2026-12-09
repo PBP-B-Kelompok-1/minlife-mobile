@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/modules/posts/data/comments_api_service.dart';
@@ -9,6 +10,8 @@ import 'package:minlife_mobile/modules/posts/models/comment.dart';
 import 'package:minlife_mobile/modules/posts/models/post.dart';
 import 'package:minlife_mobile/modules/posts/widgets/comment_thread.dart';
 import 'package:minlife_mobile/modules/posts/widgets/post_card.dart';
+import 'package:minlife_mobile/modules/users/user_ui/login_guard.dart';
+import 'package:provider/provider.dart';
 
 class PostDetailPage extends StatefulWidget {
   const PostDetailPage({super.key, required this.postId});
@@ -28,7 +31,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
   @override
   void initState() {
     super.initState();
-    _apiClient = ApiClient();
+    _apiClient = context.read<ApiClient>();
     _postsRepository = PostsRepository(PostsApiService(_apiClient), _apiClient);
     _commentsRepository = CommentsRepository(
       CommentsApiService(_apiClient),
@@ -37,19 +40,51 @@ class _PostDetailPageState extends State<PostDetailPage> {
     _detailFuture = _loadDetail();
   }
 
-  @override
-  void dispose() {
-    _apiClient.close();
-    super.dispose();
-  }
-
   Future<_PostDetail> _loadDetail() async {
     final postFuture = _postsRepository.getPost(widget.postId);
     final commentsFuture = _commentsRepository.getComments(widget.postId);
     return _PostDetail(post: await postFuture, comments: await commentsFuture);
   }
 
-  void _reload() => setState(() => _detailFuture = _loadDetail());
+  void _reload() {
+    setState(() {
+      _detailFuture = _loadDetail();
+    });
+  }
+
+  Future<void> _addComment(String content, {String? replyToCommentId}) async {
+    if (!await requireLogin(context)) return;
+    await _commentsRepository.createComment(
+      postId: widget.postId,
+      content: content,
+      replyToCommentId: replyToCommentId,
+    );
+    if (mounted) _reload();
+  }
+
+  Future<void> _votePost(int voteValue) async {
+    await _postsRepository.votePost(widget.postId, voteValue);
+  }
+
+  Future<void> _deletePost() async {
+    await _postsRepository.deletePost(widget.postId);
+    if (mounted) context.pop();
+  }
+
+  Future<void> _voteComment(String commentId, int voteValue) async {
+    await _commentsRepository.voteComment(
+      commentId: commentId,
+      voteValue: voteValue,
+    );
+  }
+
+  Future<void> _deleteComment(String commentId) async {
+    await _commentsRepository.deleteComment(
+      postId: widget.postId,
+      commentId: commentId,
+    );
+    if (mounted) _reload();
+  }
 
   @override
   Widget build(BuildContext context) => BasePage(
@@ -83,14 +118,20 @@ class _PostDetailPageState extends State<PostDetailPage> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                PostCard(post: detail.post),
+                PostCard(
+                  post: detail.post,
+                  onChanged: _reload,
+                  onVote: _votePost,
+                  onDelete: _deletePost,
+                  isTappable: false,
+                ),
                 const SizedBox(height: 28),
                 Text(
                   'Comments',
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
                 const SizedBox(height: 16),
-                const CommentComposer(),
+                CommentComposer(onSubmit: (content) => _addComment(content)),
                 const SizedBox(height: 20),
                 if (detail.comments.isEmpty)
                   const Padding(
@@ -98,7 +139,13 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     child: Center(child: Text('No comments yet.')),
                   ),
                 for (final comment in detail.comments) ...[
-                  CommentCard(comment: comment),
+                  CommentCard(
+                    comment: comment,
+                    onReplySubmitted: (commentId, content) =>
+                        _addComment(content, replyToCommentId: commentId),
+                    onDelete: _deleteComment,
+                    onVote: _voteComment,
+                  ),
                   const SizedBox(height: 16),
                 ],
               ],
