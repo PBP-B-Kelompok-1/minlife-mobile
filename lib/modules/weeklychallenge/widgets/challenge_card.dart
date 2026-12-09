@@ -11,11 +11,13 @@ class ChallengeCard extends StatelessWidget {
   const ChallengeCard({
     required this.challenge,
     required this.onViewDetails,
+    this.onEdit,
     super.key,
   });
 
   final Challenge challenge;
   final VoidCallback onViewDetails;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +64,9 @@ class ChallengeCard extends StatelessWidget {
             ),
             if (!isTeaser && challenge.submissionCount != null) ...[
               const SizedBox(height: 8),
-              Text(ChallengeStrings.submissionsCount(challenge.submissionCount!)),
+              Text(
+                ChallengeStrings.submissionsCount(challenge.submissionCount!),
+              ),
             ],
             if (!isTeaser && challenge.badge != null) ...[
               const SizedBox(height: 4),
@@ -70,12 +74,21 @@ class ChallengeCard extends StatelessWidget {
             ],
             if (!isTeaser) ...[
               const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: onViewDetails,
-                  child: Text(ChallengeStrings.viewDetail),
-                ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                children: [
+                  if (onEdit != null)
+                    TextButton.icon(
+                      onPressed: onEdit,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: Text(ChallengeStrings.edit),
+                    ),
+                  TextButton(
+                    onPressed: onViewDetails,
+                    child: Text(ChallengeStrings.viewDetail),
+                  ),
+                ],
               ),
             ],
           ],

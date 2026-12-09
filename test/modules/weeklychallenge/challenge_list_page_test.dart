@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/modules/users/state/session_user.dart';
 import 'package:minlife_mobile/modules/weeklychallenge/challenge_strings.dart';
@@ -111,7 +112,58 @@ void main() {
     expect(find.text(ChallengeStrings.submissionsCount(8)), findsOneWidget);
     expect(find.text('Badge name'), findsOneWidget);
     expect(find.text(ChallengeStrings.viewDetail), findsOneWidget);
+    expect(find.text(ChallengeStrings.edit), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+
+  testWidgets('hides moderator actions when capabilities disallow them', (
+    tester,
+  ) async {
+    final service = FakeChallengeApiService()
+      ..capabilitiesResponse = {
+        'can_create': false,
+        'can_change': false,
+        'can_delete': false,
+      }
+      ..listResponse = _page([_challenge(title: 'Ordinary challenge')]);
+    final provider = ChallengeListProvider(service);
+    addTearDown(provider.dispose);
+    await provider.load();
+    await tester.pumpWidget(_testApp(provider, apiClient));
+
     expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.text(ChallengeStrings.edit), findsNothing);
+    expect(find.text(ChallengeStrings.viewDetail), findsOneWidget);
+  });
+
+  testWidgets('create and edit routes refresh the list on success', (
+    tester,
+  ) async {
+    final service = FakeChallengeApiService()
+      ..capabilitiesResponse = {
+        'can_create': true,
+        'can_change': true,
+        'can_delete': false,
+      }
+      ..listResponse = _page([_challenge(title: 'Editable challenge')]);
+    final provider = ChallengeListProvider(service);
+    addTearDown(provider.dispose);
+    await provider.load();
+    final router = _testRouter(provider, apiClient);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ChallengeStrings.savedSuccess));
+    await tester.pumpAndSettle();
+    expect(service.listRequests, hasLength(2));
+
+    await tester.tap(find.text(ChallengeStrings.edit));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ChallengeStrings.savedSuccess));
+    await tester.pumpAndSettle();
+    expect(service.listRequests, hasLength(3));
   });
 
   testWidgets('filter chips and search update the provider query', (
@@ -167,6 +219,47 @@ Widget _testApp(ChallengeListProvider provider, ApiClient apiClient) =>
       ],
       child: const MaterialApp(home: ChallengeListPage()),
     );
+
+GoRouter _testRouter(ChallengeListProvider provider, ApiClient apiClient) =>
+    GoRouter(
+      initialLocation: '/challenge-list-test',
+      routes: [
+        GoRoute(
+          name: 'challenge-list',
+          path: '/challenge-list-test',
+          builder: (context, state) => _testApp(provider, apiClient),
+        ),
+        GoRoute(
+          name: 'challenge-create',
+          path: '/challenge-create-test',
+          builder: (context, state) => const _ReturnSuccessPage(),
+        ),
+        GoRoute(
+          name: 'challenge-edit',
+          path: '/challenge-edit-test/:challengeId',
+          builder: (context, state) => const _ReturnSuccessPage(),
+        ),
+        GoRoute(
+          name: 'challenge-detail',
+          path: '/challenge-detail-test/:challengeId',
+          builder: (context, state) => const _ReturnSuccessPage(),
+        ),
+      ],
+    );
+
+class _ReturnSuccessPage extends StatelessWidget {
+  const _ReturnSuccessPage();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: TextButton(
+        onPressed: () => context.pop(true),
+        child: const Text(ChallengeStrings.savedSuccess),
+      ),
+    ),
+  );
+}
 
 Map<String, dynamic> _page(List<Map<String, dynamic>> results) => {
   'count': results.length,

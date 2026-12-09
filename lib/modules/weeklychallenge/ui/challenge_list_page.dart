@@ -55,6 +55,13 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
         provider.items.isEmpty;
 
     return BasePage(
+      floatingActionButton: provider.capabilities?.canCreate == true
+          ? FloatingActionButton.extended(
+              onPressed: () => unawaited(_openCreate(context, provider)),
+              icon: const Icon(Icons.add),
+              label: Text(ChallengeStrings.createChallenge),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: provider.refresh,
         child: CustomScrollView(
@@ -125,6 +132,11 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: ChallengeCard(
                         challenge: challenge,
+                        onEdit: provider.capabilities?.canChange == true
+                            ? () => unawaited(
+                                _openEdit(context, provider, challenge.id),
+                              )
+                            : null,
                         onViewDetails: () => context.pushNamed(
                           'challenge-detail',
                           pathParameters: {'challengeId': '${challenge.id}'},
@@ -211,4 +223,24 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
     selected: provider.statusFilter == filter,
     onSelected: (_) => unawaited(provider.setStatusFilter(filter)),
   );
+
+  Future<void> _openCreate(
+    BuildContext context,
+    ChallengeListProvider provider,
+  ) async {
+    final saved = await context.pushNamed<bool>('challenge-create');
+    if (context.mounted && saved == true) await provider.refresh();
+  }
+
+  Future<void> _openEdit(
+    BuildContext context,
+    ChallengeListProvider provider,
+    int challengeId,
+  ) async {
+    final saved = await context.pushNamed<bool>(
+      'challenge-edit',
+      pathParameters: {'challengeId': '$challengeId'},
+    );
+    if (context.mounted && saved == true) await provider.refresh();
+  }
 }
