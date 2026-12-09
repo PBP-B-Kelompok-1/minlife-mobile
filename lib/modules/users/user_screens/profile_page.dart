@@ -35,7 +35,9 @@ class _ProfilePageState extends State<ProfilePage> {
   late Future<UserProfile> _future;
   bool _showAllBadges = false;
   bool _followBusy = false;
+
   var _postsRefreshToken = 0;
+  bool _logoutBusy = false;
 
   @override
   void initState() {
@@ -91,6 +93,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _logout() async {
+    if (_logoutBusy) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -108,16 +111,23 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _logoutBusy) return;
 
     final request = context.read<CookieRequest>();
     final session = context.read<SessionUser>();
+    _logoutBusy = true;
     try {
-      await UsersApi(request, context.read<ApiClient>()).logout();
-    } catch (_) {}
-    if (!mounted) return;
-    session.clear();
-    context.goNamed('login');
+      await UsersApi(
+        request,
+        context.read<ApiClient>(),
+      ).logout(accountId: session.id);
+      session.clear();
+      if (mounted) context.goNamed('login');
+    } on Exception {
+      if (mounted) showSnack(context, 'Could not log out. Please try again.');
+    } finally {
+      _logoutBusy = false;
+    }
   }
 
   Future<void> _toggleFollow(UserProfile profile) async {
