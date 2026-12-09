@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
@@ -48,19 +49,43 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     if (widget.session != null) _access = _loadAccess();
   }
 
+  @override
+  void didUpdateWidget(covariant AnnouncementsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.session != oldWidget.session) {
+      _notificationsEnabled = false;
+      _access = widget.session == null ? null : _loadAccess();
+    }
+  }
+
   Future<AnnouncementCapabilities> _loadAccess() async {
-    await widget.session?.restore();
-    final accountId = widget.session?.accountId;
+    final session = widget.session!;
+    final repository = widget.repository;
+    await session.restore();
+    if (!session.loggedIn || !session.canLoadCapabilities) {
+      return const AnnouncementCapabilities();
+    }
+    final accountId = session.accountId;
     final push = AnnouncementPush.instance;
-    _notificationsEnabled =
+    final notificationsEnabled =
         accountId != null &&
         push != null &&
-        await push.isSubscribed(widget.repository, accountId);
-    return widget.repository.capabilities();
+        await push.isSubscribed(repository, accountId);
+    if (mounted && identical(widget.session, session)) {
+      _notificationsEnabled = notificationsEnabled;
+    }
+    return repository.capabilities();
+  }
+
+  void _reloadAccess() {
+    final access = _loadAccess();
+    setState(() {
+      _access = access;
+    });
   }
 
   Future<void> _refresh() async {
-    if (widget.session != null) setState(() => _access = _loadAccess());
+    if (widget.session != null) _reloadAccess();
     await _reload();
   }
 
@@ -70,16 +95,11 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   }
 
   Future<void> _signIn() async {
-    if (widget.sharedAccount) {
-      await context.pushNamed('login');
-      if (mounted) setState(() => _access = _loadAccess());
-      return;
-    }
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => _SignInDialog(session: widget.session!),
     );
-    if (result == true && mounted) setState(() => _access = _loadAccess());
+    if (result == true && mounted) _reloadAccess();
   }
 
   Future<void> _signOut() async {
@@ -87,7 +107,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     setState(() => _changingNotifications = true);
     try {
       await widget.session!.signOut();
-      if (mounted) setState(() => _access = _loadAccess());
+      if (mounted) _reloadAccess();
     } catch (error) {
       if (mounted) _showMessage(announcementErrorMessage(error));
     } finally {
@@ -183,29 +203,69 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   Widget _accountActions(AnnouncementCapabilities access) {
     final session = widget.session;
     if (session == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (access.canCreate)
-          FilledButton(
-            style: announcementActionStyle,
-            onPressed: _openForm,
-            child: const Text('Add Announcement'),
-          ),
-        if (session.accountId != null && AnnouncementPush.instance != null) ...[
-          if (access.canCreate) const SizedBox(height: 8),
-          OutlinedButton(
-            style: announcementActionStyle,
-            onPressed: _changingNotifications ? null : _toggleNotifications,
+    final pushAvailable = AnnouncementPush.instance != null;
+    final showNotifications =
+        session.accountId != null && (pushAvailable || kIsWeb);
+    final actionStyle = announcementActionStyle.copyWith(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 59)),
+      visualDensity: VisualDensity.standard,
+    );
+    final notificationButton = showNotifications
+        ? OutlinedButton(
+            style: actionStyle,
+            onPressed: pushAvailable && !_changingNotifications
+                ? _toggleNotifications
+                : null,
             child: Text(
               _notificationsEnabled
                   ? 'Disable Notifications'
                   : 'Enable Notifications',
             ),
+          )
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (access.canCreate || notificationButton != null) ...[
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const horizontalGap = 12.0;
+              final sideBySide =
+                  constraints.maxWidth >= 600 &&
+                  MediaQuery.textScalerOf(context).scale(18) <= 24;
+              final buttonWidth = sideBySide
+                  ? (constraints.maxWidth - horizontalGap) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: horizontalGap,
+                runSpacing: 11,
+                children: [
+                  if (access.canCreate)
+                    SizedBox(
+                      width: buttonWidth,
+                      child: FilledButton(
+                        style: actionStyle,
+                        onPressed: _openForm,
+                        child: const Text('Add Announcement'),
+                      ),
+                    ),
+                  if (notificationButton != null)
+                    SizedBox(
+                      width: buttonWidth,
+                      child: pushAvailable
+                          ? notificationButton
+                          : Tooltip(
+                              message: 'Push notifications are available on Android.',
+                              child: notificationButton,
+                            ),
+                    ),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
         ],
-        if (!session.loggedIn)
+        if (!widget.sharedAccount && !session.loggedIn)
           TextButton(onPressed: _signIn, child: const Text('Sign in')),
         if (session.loggedIn && !widget.sharedAccount)
           Align(
@@ -262,7 +322,8 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   Widget build(BuildContext context) => FutureBuilder<AnnouncementCapabilities>(
     future: _access,
     builder: (context, access) => _buildPage(
-      access.connectionState == ConnectionState.done
+      widget.session?.loggedIn == true &&
+              access.connectionState == ConnectionState.done
           ? access.data ?? const AnnouncementCapabilities()
           : const AnnouncementCapabilities(),
       access.error,
@@ -297,8 +358,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                               if (accessError != null)
                                 AnnouncementError(
                                   accessError,
-                                  onRetry: () =>
-                                      setState(() => _access = _loadAccess()),
+                                  onRetry: _reloadAccess,
                                 ),
                               if (accessError == null && _access != null)
                                 _accountActions(access),
@@ -469,8 +529,12 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
           if (snapshot.hasError) {
             return AnnouncementError(
               snapshot.error,
-              onRetry: () =>
-                  setState(() => _details = widget.repository.detail(id)),
+              onRetry: () {
+                final details = widget.repository.detail(id);
+                setState(() {
+                  _details = details;
+                });
+              },
             );
           }
           final detail = snapshot.requireData;
@@ -669,9 +733,12 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
             if (snapshot.hasError) {
               return AnnouncementError(
                 snapshot.error,
-                onRetry: () => setState(
-                  () => _detail = widget.repository.detail(widget.id),
-                ),
+                onRetry: () {
+                  final detail = widget.repository.detail(widget.id);
+                  setState(() {
+                    _detail = detail;
+                  });
+                },
               );
             }
             final item = snapshot.requireData;
