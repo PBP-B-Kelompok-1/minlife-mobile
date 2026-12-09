@@ -62,8 +62,16 @@ class PostsRepository {
     required String title,
     required String content,
     required List<String> tagIds,
+    List<int>? challengeImageBytes,
+    String? challengeImageFilename,
   }) async => _postFromResponse(
-    await _service.createPost(title: title, content: content, tagIds: tagIds),
+    await _service.createPost(
+      title: title,
+      content: content,
+      tagIds: tagIds,
+      challengeImageBytes: challengeImageBytes,
+      challengeImageFilename: challengeImageFilename,
+    ),
   );
 
   Future<Post> updatePost({
@@ -71,12 +79,16 @@ class PostsRepository {
     required String title,
     required String content,
     required List<String> tagIds,
+    List<int>? challengeImageBytes,
+    String? challengeImageFilename,
   }) async => _postFromResponse(
     await _service.updatePost(
       postId: postId,
       title: title,
       content: content,
       tagIds: tagIds,
+      challengeImageBytes: challengeImageBytes,
+      challengeImageFilename: challengeImageFilename,
     ),
   );
 

@@ -201,6 +201,36 @@ void main() {
     expect(requests.every((request) => request.method == 'POST'), isTrue);
   });
 
+  test('uploads challenge images as multipart post fields', () async {
+    late http.Request request;
+    final service = PostsApiService(
+      ApiClient(
+        client: MockClient((sent) async {
+          request = sent;
+          return http.Response('{}', 201);
+        }),
+        baseUri: Uri.parse('https://api.example.test'),
+      ),
+    );
+
+    await service.createPost(
+      title: 'Challenge complete',
+      content: '<p>Proof</p>',
+      tagIds: ['first-tag', 'second-tag'],
+      challengeImageBytes: [1, 2, 3],
+      challengeImageFilename: 'proof.png',
+    );
+
+    expect(request.url.path, '/api/v1/posts/create');
+    expect(request.headers['content-type'], startsWith('multipart/form-data'));
+    expect(
+      request.body,
+      contains('name="challenge_image"; filename="proof.png"'),
+    );
+    expect(request.body, contains('name="tags"\r\n\r\nfirst-tag'));
+    expect(request.body, contains('name="tags"\r\n\r\nsecond-tag'));
+  });
+
   test('deletes posts using the deployed delete API contract', () async {
     late http.Request sentRequest;
     final apiClient = ApiClient(

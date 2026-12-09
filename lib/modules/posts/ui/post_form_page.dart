@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:minlife_mobile/app/api/api_client.dart';
 import 'package:minlife_mobile/app/ui/base_page.dart';
 import 'package:minlife_mobile/modules/posts/data/posts_api_service.dart';
@@ -37,6 +40,8 @@ class _PostFormPageState extends State<PostFormPage> {
   bool _contentChanged = false;
   bool _submitting = false;
   String? _submitError;
+  Uint8List? _challengeImageBytes;
+  String? _challengeImageFilename;
 
   @override
   void initState() {
@@ -110,9 +115,11 @@ class _PostFormPageState extends State<PostFormPage> {
     if (!_formKey.currentState!.validate() || !hasContent) return;
 
     if (_selectedTagIds.any((id) => _isWeeklyChallenge(_tagTitle(id))) &&
-        _post?.challengeImageUrl == null) {
+        _post?.challengeImageUrl == null &&
+        _challengeImageBytes == null) {
       setState(
-        () => _submitError = 'Weekly Challenge posts require an image. Image upload is not available yet.',
+        () =>
+            _submitError = 'Weekly Challenge posts require a challenge image.',
       );
       return;
     }
@@ -128,12 +135,16 @@ class _PostFormPageState extends State<PostFormPage> {
           title: _titleController.text.trim(),
           content: content,
           tagIds: _selectedTagIds.toList(),
+          challengeImageBytes: _challengeImageBytes,
+          challengeImageFilename: _challengeImageFilename,
         );
       } else {
         await _repository.createPost(
           title: _titleController.text.trim(),
           content: content,
           tagIds: _selectedTagIds.toList(),
+          challengeImageBytes: _challengeImageBytes,
+          challengeImageFilename: _challengeImageFilename,
         );
       }
       if (mounted) context.pop(true);
@@ -154,6 +165,24 @@ class _PostFormPageState extends State<PostFormPage> {
 
   bool _isWeeklyChallenge(String title) =>
       title.toLowerCase() == 'weekly challenge';
+
+  Future<void> _pickChallengeImage() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1920,
+      imageQuality: 85,
+    );
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _challengeImageBytes = bytes;
+      _challengeImageFilename = picked.name.isEmpty
+          ? 'challenge-image.jpg'
+          : picked.name;
+      _submitError = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => BasePage(
@@ -290,11 +319,45 @@ class _PostFormPageState extends State<PostFormPage> {
                     )) ...[
                       const SizedBox(height: 12),
                       Text(
-                        _post?.challengeImageUrl == null
-                            ? 'Weekly Challenge posts require a challenge image; image upload is not available yet.'
-                            : 'Challenge image is already attached to this post.',
+                        _post?.challengeImageUrl == null &&
+                                _challengeImageBytes == null
+                            ? 'Weekly Challenge posts require a challenge image.'
+                            : 'Challenge image attached.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _submitting ? null : _pickChallengeImage,
+                        icon: const Icon(Icons.add_photo_alternate_outlined),
+                        label: Text(
+                          _challengeImageBytes == null &&
+                                  _post?.challengeImageUrl == null
+                              ? 'Choose challenge image'
+                              : 'Replace challenge image',
+                        ),
+                      ),
+                      if (_challengeImageBytes != null) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            _challengeImageBytes!,
+                            height: 160,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ] else if (_post?.challengeImageUrl
+                          case final imageUrl?) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            imageUrl,
+                            height: 160,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 20),
                     Text(
