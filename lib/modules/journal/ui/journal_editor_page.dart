@@ -46,9 +46,11 @@ class _JournalEditorPageState extends State<JournalEditorPage> {
       final entry = await _api.getEntry(widget.date);
       if (!mounted) return;
       setState(() {
-        _controller.document = Document.fromDelta(
-          HtmlToDelta().convert(entry.content),
-        );
+        if (entry.content.trim().isNotEmpty) {
+          _controller.document = Document.fromDelta(
+            HtmlToDelta().convert(entry.content),
+          );
+        }
         _exists = entry.exists;
         _updated = entry.updated;
         _loading = false;
